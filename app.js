@@ -256,8 +256,10 @@ let LOGS={};try{const l=JSON.parse(localStorage.getItem('il1logs')||'null');if(l
 const selT={};
 const nSets=s=>{const m=/^(\d+)\s*×/.exec(s);return m?+m[1]:1};
 const isTime=s=>/min|rounds/.test(s);
-const newSession=(d,t)=>({pv:4,d,t,st:null,en:null,done:false,min:null,u:0,ex:W[t].ex.map(e=>({n:e[0],k:isTime(e[1])?'t':'w',sets:Array.from({length:isTime(e[1])?1:nSets(e[1])},()=>['','',0])}))});
+const newSession=(d,t)=>({pv:5,d,t,st:null,en:null,done:false,min:null,u:0,ex:W[t].ex.map(e=>({n:e[0],k:isTime(e[1])?'t':'w',sets:Array.from({length:isTime(e[1])?1:nSets(e[1])},()=>['','',0])}))});
 
+/* sets the plan asks for; exercises you added yourself can go down to 1 */
+const planSets=(t,n)=>{const p=W[t].ex.find(x=>x[0]===n);return p?isTime(p[1])?1:nSets(p[1]):1};
 const filled=x=>x[0]!==''||x[1]!=='';
 const hasData=s=>!!s&&(!!s.st||s.done||s.ex.some(e=>e.sets.some(x=>filled(x)||x[2])));
 const curT=()=>LOGS[view]?LOGS[view].t:(selT[view]||typeOf(view));
@@ -503,7 +505,7 @@ function renderLog0(){
    return e.k==='t'
    ?`<div class="sr t ${x[2]?'done':''}"><span class="sn">${j+1}</span><input id="w-${i}-${j}" data-e="${i}" data-s="${j}" data-f="0" inputmode="decimal" placeholder="${esc(ph[0]||'')}" value="${esc(x[0])}" aria-label="Minutes"><span class="u">min</span><button class="sck" type="button" data-sd="${i}-${j}" aria-label="Done">${check}</button></div>`
    :`<div class="sr ${x[2]?'done':''}"><span class="sn">${j+1}</span><input id="w-${i}-${j}" data-e="${i}" data-s="${j}" data-f="0" inputmode="decimal" placeholder="${esc(ph[0]||'lb')}" value="${esc(x[0])}" aria-label="Weight"><span class="u">lb</span><input id="r-${i}-${j}" data-e="${i}" data-s="${j}" data-f="1" inputmode="numeric" placeholder="${esc(ph[1]||'reps')}" value="${esc(x[1])}" aria-label="Reps"><span class="u">reps</span><button class="sck" type="button" data-sd="${i}-${j}" aria-label="Set done">${check}</button></div>`}).join('');
-  return `<div class="exc" data-i="${i}"><div class="eh"><b>${esc(e.n)}</b><span>${esc(tg)}</span></div><div class="last">${last}</div>${e.k==="w"?`<div class="rh">Rest 1 min between sets · ${switchLbl(e.n)} and water before the next exercise</div>`:""}${bodyMap(e.n)}${rows}${e.k==='w'?`<button class="btn sm" type="button" data-add="${i}">+ Add set</button>`:''}</div>`});
+  return `<div class="exc" data-i="${i}"><div class="eh"><b>${esc(e.n)}</b><span>${esc(tg)}</span></div><div class="last">${last}</div>${e.k==="w"?`<div class="rh">Rest 1 min between sets · ${switchLbl(e.n)} and water before the next exercise</div>`:""}${bodyMap(e.n)}${rows}${e.k==='w'?`<div class="sbt"><button class="btn sm" type="button" data-add="${i}">+ Add set</button>${e.sets.length>planSets(t,e.n)?`<button class="btn sm" type="button" data-rem="${i}">Remove last set</button>`:''}</div>`:''}</div>`});
  const isDone=e=>e.sets.length>0&&e.sets.every(x=>x[2]);
  const left=[],fin=[];ex.forEach((e,i)=>(isDone(e)?fin:left).push(i));
  $('#logD').textContent+=` · ${fin.length} of ${ex.length} done`;
@@ -557,6 +559,8 @@ document.addEventListener('click',e=>{
  if(sd){const s=ensure();const[i,j]=sd.dataset.sd.split('-').map(Number);const x=s.ex[i].sets[j];
   if(!x[2]){const w=$('#w-'+i+'-'+j),r=$('#r-'+i+'-'+j);if(x[0]===''&&w&&/^[\d.]+$/.test(w.placeholder))x[0]=w.placeholder;if(r&&x[1]===''&&/^\d+$/.test(r.placeholder))x[1]=r.placeholder}
   if(x[2])x[3]=1;x[2]=x[2]?0:1;if(x[2]&&s.ex[i].k==='w'){const all=s.ex[i].sets.every(y=>y[2]);if(all&&!s.ex[i].f)rateI=i;const nx=s.ex.find(y=>y.sets.length&&!y.sets.every(z=>z[2]));all?startRest(heavy(s.ex[i].n)?180:120,nx?'Exercise complete. Drink water.':'All done. Drink water.'):startRest(restFor(s.ex[i].n),'Rest · set '+(s.ex[i].sets.findIndex(y=>!y[2])+1)+' of '+s.ex[i].sets.length)}if(!s.st&&!s.done&&view===today)s.st=Date.now();saveLog(view);renderLog()}
+ const rm=e.target.closest('[data-rem]');
+ if(rm){const s=ensure(),e2=s.ex[+rm.dataset.rem],l=e2.sets[e2.sets.length-1];if(e2.sets.length>planSets(s.t,e2.n)&&(!(filled(l)||l[2])||confirm('Remove this set? What you logged in it will be erased.'))){e2.sets.pop();saveLog(view);renderLog()}}
  if(ad){const s=ensure();const e2=s.ex[+ad.dataset.add];e2.sets.push(['','',0]);saveLog(view);renderLog()}
  if(dy){view=dy.dataset.day;render();go('today')}
 });
@@ -883,9 +887,9 @@ $('#v-meals').addEventListener('click',e=>{const a=e.target.closest('[data-mp]')
 document.addEventListener('toggle',e=>{const k=e.target.dataset&&e.target.dataset.fo;if(k)FO[k]=e.target.open?1:0},true);
 
 /* today's workout may have been opened before the plan changed: add what is new, drop moved exercises nobody touched */
-{const L=LOGS[today];if(L&&!L.done&&L.pv!==4&&W[L.t]&&L.ex){const fr=newSession(today,L.t).ex,has=n=>L.ex.some(e=>base(e.n)===base(n)),moved=/^(Face pull, rope \(warm-up\)|Cable lateral raise|Dumbbell shrug|Back extension)$/;
+{const L=LOGS[today];if(L&&!L.done&&L.pv!==5&&W[L.t]&&L.ex){const fr=newSession(today,L.t).ex,has=n=>L.ex.some(e=>base(e.n)===base(n)),moved=/^(Face pull, rope \(warm-up\)|Cable lateral raise|Dumbbell shrug|Back extension)$/;
  L.ex=L.ex.filter(e=>!moved.test(e.n)||fr.some(f=>f.n===e.n)||e.sets.some(x=>filled(x)||x[2]));for(const e of L.ex)if(e.n==='Assisted pull-up'&&!e.sets.some(x=>filled(x)||x[2]))e.n='Pull-up';
- for(const e of fr)if(!has(e.n)&&!(e.n==='Pull-up'&&has('Assisted pull-up')))L.ex.push(e);L.pv=4;saveLog(today)}}
+ for(const e of fr)if(!has(e.n)&&!(e.n==='Pull-up'&&has('Assisted pull-up')))L.ex.push(e);for(const e of L.ex)if(e.k==='w'&&W[L.t].ex.some(x=>x[0]===e.n))while(e.sets.length>planSets(L.t,e.n)&&!filled(e.sets[e.sets.length-1])&&!e.sets[e.sets.length-1][2])e.sets.pop();L.pv=5;saveLog(today)}}
 $('#editMe').onclick=()=>{obOpen();OB.st=3;obDraw()};
 applyPlayer();render();
 
@@ -906,7 +910,7 @@ function cleanBackup(b){
  if(Array.isArray(b.state.trials))s.trials=RANKS.map(r=>r.r).filter(r=>r!=='E'&&b.state.trials.includes(r));
  const l={};
  if(isO(b.logs))for(const d in b.logs){const x=b.logs[d];if(!DAY.test(d)||!isO(x)||!known(x.t)||!Array.isArray(x.ex))continue;
-  l[d]={d,t:x.t,st:num(x.st,0,9e15,null),en:num(x.en,0,9e15,null),done:x.done===true,...(x.pv===3||x.pv===4?{pv:x.pv}:{}),min:num(x.min,0,1440,null),u:num(x.u,0,9e15,0),
+  l[d]={d,t:x.t,st:num(x.st,0,9e15,null),en:num(x.en,0,9e15,null),done:x.done===true,...([3,4,5].includes(x.pv)?{pv:x.pv}:{}),min:num(x.min,0,1440,null),u:num(x.u,0,9e15,0),
    ex:x.ex.filter(e=>isO(e)&&Array.isArray(e.sets)).slice(0,60).map(e=>{const o={n:str(e.n,80),k:e.k==='t'?'t':'w',sets:e.sets.filter(Array.isArray).slice(0,40).map(y=>{const z=[str(y[0],12),str(y[1],12),y[2]?1:0];if(y[3])z.push(1);return z})};
     if([1,2,3,4,5].includes(e.f))o.f=e.f;if(e.tg)o.tg=str(e.tg,90);return o})}}
  let p=null;const m=b.player;

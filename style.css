@@ -460,3 +460,4 @@ details.acc.in>summary{font:600 16px/1.35 Inter,sans-serif;padding:9px 0;gap:10p
 details.acc ul.shop{list-style:none;padding:0;display:grid;gap:6px}ul.shop li{margin:0;grid-template-columns:44px minmax(0,1fr)}.shop .qd{display:block}
 #v-meals .big{grid-template-columns:repeat(auto-fit,minmax(130px,1fr));margin-top:12px}
 #wo .ex>.t:last-child{grid-column:1/-1}
+.sbt{display:flex;gap:8px}.sbt .btn{flex:1}

@@ -526,6 +526,7 @@ function finish(){
  const w=monday(view);if(prs.length&&!(S.weeks[w]||[]).includes('pr'))S.weeks[w]=[...(S.weeks[w]||[]),'pr'];
  saveLog(view);save();
  $('#logMsg').textContent='Quest cleared.'+(s.min?' '+s.min+' min.':'')+(prs.length?' New PR on '+prs.join(', ')+'. Bonus quest cleared.':'')+bkNudge();
+ if(view===today&&FXP[s.t]){restEnd=0;$('#rest').hidden=true;playFlex(view,{...s,prs})}
 }
 function cleared(d){const q=done(d);return q.includes('prehab')&&(!isTrain(typeOf(d))||q.includes('train'))}
 function renderHist(){
@@ -946,6 +947,88 @@ document.addEventListener('visibilitychange',()=>{if(QZ.on&&document.hidden)qSav
 function qLabel(){$('#gplay').textContent=QB?(QS.ex&&QZ.v==='exam'?'Exam':'Quiz'):'Play';$('#gplay2').textContent=QB?'RCAL practice exam':'Play Monster Slash'}
 $('#gplay').onclick=()=>QB?qOpen('rest'):gStart();$('#gplay2').onclick=()=>QB?qOpen('home'):gStart();
 if(QS.ex)QZ.v='exam';qLabel();
+
+/* ---- Finish flex: a jointed figure that poses and squeezes the muscles of the day ---- */
+/* a/e: arm and elbow angles, l/k: leg and knee angles [left, right]; c: on the toes; z: camera focus x, y, zoom */
+const FX0={v:0,a:[10,10],e:[-8,-8],l:[5,5],k:[-3,-3],c:0,d:0,z:[100,210,1]};
+const PDB={n:'Double biceps',a:[96,96],e:[104,104],l:[8,8],k:[-5,-5]};
+const FXP={
+PA:[{n:'Olympian raise',a:[138,138],e:[22,22],m:['delt','traps'],z:[100,118,1.75]},
+ {n:'Chest squeeze',a:[22,22],e:[-106,-106],l:[3,9],k:[-2,-8],m:['chest'],z:[100,150,2]},
+ {n:'Most muscular',a:[31,31],e:[-86,-86],l:[11,11],k:[-9,-9],d:9,m:['chest','delt','traps'],z:[100,150,1.8]}],
+PB:[{n:'Rear lat spread',v:1,a:[46,46],e:[-118,-118],m:['lats'],z:[100,180,1.8]},
+ {n:'Skyward pull',v:1,a:[146,146],e:[14,14],m:['traps','mid','delt'],z:[100,150,1.8]},
+ {...PDB,n:'Back double biceps',v:1,m:['lats','mid','delt','traps'],z:[100,160,1.7]}],
+LA:[{n:'Abs and thigh',a:[152,152],e:[92,92],l:[17,4],k:[-10,-3],m:['quads','abs'],z:[92,290,1.7]},
+ {n:'Calf raise',v:1,a:[40,40],e:[-112,-112],l:[5,5],k:[-3,-3],c:1,m:['calves','hams'],z:[100,345,1.9]},
+ {n:'Quad stomp',a:[40,40],e:[-112,-112],l:[21,21],k:[-19,-19],d:6,m:['quads','adds'],z:[100,325,1.8]}],
+AR:[{n:'One-arm peak',a:[98,40],e:[112,-112],l:[10,4],k:[-6,-2],m:['bicL','fore'],z:[48,120,2.1]},
+ {n:'Triceps lockout',v:1,a:[27,27],e:[-3,-3],m:['tri','fore'],z:[100,175,1.8]},
+ {...PDB,m:['bicL','bicR','tri','fore'],z:[100,130,1.7]}]};
+FXP.LB=FXP.LA;FXP.UP=[FXP.PA[0],FXP.PB[0],FXP.PA[2]];
+function flexRig(short){
+ const H=heroArt(),raw=k=>`data-m="${k}"`,L='stroke="#5e3826" stroke-width="1.3"',ln='fill="none" stroke="#5e3826" stroke-width="1.5" stroke-linecap="round"';
+ const face=H.match(/<g class="hair">[\s\S]*?<path d="M88 126/)[0].replace('<path d="M88 126',''),nape=H.match(/<ellipse cx="100" cy="64"[\s\S]*?<\/g>/)[0],curls=H.match(/<g class="hair">[\s\S]*?<\/g>/)[0];
+ const M=(k,x,y,s)=>`<g ${raw(k)} data-x="${x}" data-y="${y}" ${L}>${s}</g>`,E=(x,y,a,b)=>`<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}"/>`;
+ const arm=(s,b)=>{const tr=`<g data-t="${s}">${M('tri',0,30,b?E(-5,28,7,19)+E(5,28,7,19):E(0,30,10,19))}</g>`,bi=`<g data-b="${s}">${M(s?'bicR':'bicL',0,32,E(0,32,10.5,17))}</g>`;return`<g data-j="a${s}"><path data-s d="M-13 -4 Q-18 26 -10 57 L10 57 Q18 26 13 -4 Z" ${L}/>${b?bi+tr:tr+bi}
+  <g data-j="e${s}"><path data-s d="M-11 -2 Q-17 15 -7 45 L7 45 Q15 15 11 -2 Z" ${L}/>${M('fore',0,14,E(-4.5,15,7,14)+E(5,14,6,13))}<circle data-s cx="0" cy="0" r="10.5"/><path data-s d="M-9 46 Q-10 40 0 40 Q10 40 9 47 L8 57 Q0 62 -8 57 Z" ${L}/><path d="M-4 50 L-4 58 M0 50 L0 59 M4 50 L4 58" ${ln}/></g></g>`};
+ const leg=(s,b)=>`<g data-j="l${s}"><path data-s d="M-16 -6 Q-22 28 -10 68 L10 68 Q18 30 14 -6 Z" ${L}/>${b?M('hams',-1,38,E(-7,38,7.5,24)+E(5,38,7,24)):M('adds',9,22,E(9,22,5,18))+M('quads',-2,36,E(-10,34,6.5,24)+E(-1,30,7.5,25)+E(6,48,6.5,13))}
+  <g data-j="k${s}"><path data-s d="M-10 -4 Q-15 20 -6 62 L6 62 Q13 20 10 -4 Z" ${L}/>${b?M('calves',0,19,E(-5.5,18,6,16)+E(5,20,5.5,15)):M('calves',0,20,E(-7,20,4,15)+E(7,21,3.5,14))+'<path data-s d="M-8 -3 Q0 -9 8 -3 Q8 7 0 8 Q-8 7 -8 -3 Z" stroke="#5e3826" stroke-width="1.2"/>'}
+   <g data-f><rect x="-6" y="50" width="12" height="13" rx="3" fill="#d8d2c4"/><path d="M-10 62 Q-10 54 0 54 Q10 54 10 62 L12 69 Q0 73 -12 69 Z" fill="#15120f" stroke="#b68e49" stroke-width="1"/></g></g>
+  <path d="M-19 -10 Q-23 12 -21 ${short} Q-3 ${short+5} 16 ${short} Q18 6 16 -10 Z" fill="#7a1420" stroke="#4d0b14" stroke-width="1.2"/><path d="M-18 ${short-4} Q-3 ${short+1} 15 ${short-4}" fill="none" stroke="#e0ab4a" stroke-width="1.6"/></g>`;
+ const side=(j,x,y,s,h)=>`<g transform="translate(${x} ${y})${s?' scale(-1 1)':''}">${h}</g>`;
+ const pair=(k,x,y,f)=>M(k,x,y,f)+`<g transform="translate(200 0) scale(-1 1)">${M(k,x,y,f)}</g>`;
+ const body=b=>{const legs=[0,1].map(s=>side('l',s?117:83,284,s,leg(s,b))).join('')+'<path d="M74 246 L126 246 L133 284 Q100 296 67 284 Z" fill="#7a1420" stroke="#4d0b14" stroke-width="1.2"/>'+'<rect x="75" y="242" width="50" height="9" rx="4" fill="#e0ab4a"/>';
+  const arms=[0,1].map(s=>side('a',s?138:62,138,s,arm(s,b))).join(''),delts=pair('delt',62,138,E(62,138,15,17))+`<path data-l="delt" d="M52 134 Q60 142 58 153 M64 128 Q66 142 63 154 M148 134 Q140 142 142 153 M136 128 Q134 142 137 154" ${ln}/>`;
+  if(b)return`${legs}<g data-w><path data-s d="M66 128 Q56 152 66 184 Q77 215 77 248 L123 248 Q123 215 134 184 Q144 152 134 128 L112 118 L88 118 Z" ${L}/>${M('low',100,226,E(93,226,6.5,18)+E(107,226,6.5,18))}${pair('lats',84,178,'<path d="M98 158 Q74 136 60 146 Q56 186 84 224 Q97 206 98 158 Z"/>')}${pair('mid',88,152,E(88,152,9,14))}${M('traps',100,140,'<path d="M100 104 L66 129 Q90 146 100 190 Q110 146 134 129 Z"/>')}<path d="M100 122 L100 244" ${ln}/><path data-l="lats" d="M68 166 L86 176 M70 180 L87 188 M75 194 L89 199 M132 166 L114 176 M130 180 L113 188 M125 194 L111 199" ${ln}/>${arms}${delts}</g>
+   <path data-s d="M89 98 L88 122 L112 122 L111 98 Z"/>${nape}${curls}<ellipse ${CH.hair==='bald'?'data-s stroke="#5e3826"':'class="hair"'} cx="100" cy="72" rx="${CH.hair==='short'||CH.hair==='buzz'?26:30}" ry="${CH.hair==='short'||CH.hair==='buzz'?28:33}" fill="#110b09"/>${CH.hair==='long'?'<path class="hair" d="M72 80 L70 128 L130 128 L128 80 Z" fill="#110b09"/>':''}${CH.hair==='curly'||CH.hair==='long'?`<g class="hair">${[[88,60,9],[104,58,10],[96,74,9],[110,76,8],[86,84,8],[100,90,7],[114,90,7]].map(([x,y,r])=>`<circle cx="${x}" cy="${y}" r="${r}"/>`).join('')}</g>`:''}<path d="M71 66 Q100 54 129 66" fill="none" stroke="#e0ab4a" stroke-width="4"/>`;
+  return`${nape}${legs}<g data-w><path data-s d="M66 128 Q56 152 67 184 Q78 215 77 248 L123 248 Q122 215 133 184 Q144 152 134 128 L112 118 L88 118 Z" ${L}/>${M('traps',100,120,'<path d="M89 106 L66 129 L134 129 L111 106 Z"/>')}${pair('abs',93,206,[0,1,2].map(r=>`<rect x="87.5" y="${177+r*21}" width="11.5" height="18" rx="4.5"/>`).join(''))}<path data-l="abs" d="M73 186 L82 192 M76 200 L83 205 M78 214 L84 218 M127 186 L118 192 M124 200 L117 205 M122 214 L116 218" ${ln}/>
+   ${pair('chest',84,150,'<path d="M99.5 131 Q80 125 65 139 Q65 168 88 171 Q98 170 99.5 164 Z"/>')}<path data-l="chest" d="M96 142 L78 138 M96 150 L74 149 M96 158 L77 161 M104 142 L122 138 M104 150 L126 149 M104 158 L123 161" ${ln}/>${arms}${delts}</g>${face}`};
+ return[body(0),body(1)].map(skinize)}
+let FXR=0;
+function playFlex(d,s){
+ const t=s?s.t:curT(),seq=FXP[t];if(introOn||!seq)return;introOn=true;
+ const el=$('#flx'),quick=matchMedia('(prefers-reduced-motion: reduce)').matches,sk=SKINS[CH.skin]||SKINS[2],base=sk[0],rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),B0=rgb(base),HOT=[255,59,78];
+ const[f0,f1]=flexRig(isLeg(t)?20:34),sets=s?s.ex.reduce((n,e)=>n+e.sets.filter(x=>x[2]).length,0):0;
+ el.innerHTML=`<svg class="scene" viewBox="0 0 400 700" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${DEFS}<rect width="400" height="700" fill="url(#sky)"/><g id="fxc">${GATE}<ellipse class="fxa" cx="200" cy="430" rx="150" ry="230" fill="url(#au)"/><g clip-path="url(#grd)">${SOLS()}</g><ellipse cx="200" cy="672" rx="260" ry="40" fill="#2a0814"/><g id="fxl" opacity="0">${LINES}</g><ellipse cx="200" cy="654" rx="70" ry="9" fill="#000" opacity=".5"/><g id="fxb"><g id="fx0">${f0}</g><g id="fx1">${f1}</g></g><g id="fxs"></g></g><rect id="fxf" width="400" height="700" fill="#fff" opacity="0"/></svg>
+ <div class="fxn num" id="fxn" aria-hidden="true"></div><div class="fxe" id="fxe"><div class="i-note">${s?'Labor complete':'Finish flex'}</div><div class="num fxt">${esc(W[t].n)} day</div><p>${esc(W[t].f)}</p>${s?`<p class="fxq">${[s.min?plural(s.min,'minute'):'',sets?plural(sets,'set'):''].filter(Boolean).join(' · ')}</p>`:''}${s&&s.prs&&s.prs.length?`<p class="fxp">New best: ${s.prs.map(esc).join(', ')}</p>`:''}<button type="button" class="btn big" id="fxd">Done</button></div><button type="button" class="btn" id="fxk">Skip</button>`;
+ el.hidden=false;el.classList.remove('end');
+ const q=(r,x)=>[...r.querySelectorAll(x)],cam=$('#fxc'),fig=$('#fxb'),V=[0,1].map(i=>{const r=$('#fx'+i),j={};q(r,'[data-j]').forEach(n=>j[n.dataset.j]=n);const ms=q(r,'[data-m]').map(n=>[n,n.dataset.m,+n.dataset.x,+n.dataset.y]);q(r,'[data-s]').forEach(n=>n.setAttribute('fill',base));
+  return{r,j,ms,l:q(r,'[data-l]'),w:q(r,'[data-w]')[0],b:q(r,'[data-b]'),t:q(r,'[data-t]'),f:q(r,'[data-f]')}});
+ const mk=p=>({...FX0,...p}),P0=[FX0,...seq].map(mk),mix=(a,b,k)=>Array.isArray(a)?a.map((x,i)=>x+(b[i]-x)*k):a+(b-a)*k;
+ const back=x=>{const c=1.4;return 1+(c+1)*(x-1)**3+c*(x-1)**2},ease=x=>x<.5?4*x*x*x:1-(-2*x+2)**3/2,cl=x=>Math.max(0,Math.min(1,x)),SEG=3.3,INTRO=.5;
+ let time=0,last=0,hit=-1,over=false,sp=[];const run=++FXR;
+ const end=()=>{if(over)return;over=true;time=Math.max(time,INTRO+SEG*seq.length);el.classList.add('end');$('#fxk').hidden=true;$('#fxn').textContent='';$('#fxd').focus({preventScroll:true})};
+ const close=()=>{FXR++;el.hidden=true;el.innerHTML='';introOn=false};
+ $('#fxk').onclick=end;$('#fxd').onclick=close;
+ function draw(){
+  let i=Math.floor((time-INTRO)/SEG),u=(time-INTRO)-i*SEG;if(time<INTRO){i=0;u=0}if(i>=seq.length){i=seq.length-1;u=SEG+(time-INTRO-SEG*seq.length)}
+  const A=P0[i],Z=P0[i+1],k=back(cl(u/.75)),turn=A.v!==Z.v?cl(u/.55):1,v=turn<.5?A.v:Z.v,on=cl((u-.6)/.25),g={};
+  for(const n of['a','e','l','k','c','d'])g[n]=mix(A[n],Z[n],k);
+  /* squeeze: hard hold with quick pulses while the camera is close, slow breathing at the end */
+  const pul=over?.72+.28*Math.sin(time*2.6):.72+.28*Math.sin((u-.8)*9),f=on*pul;
+  const cz=over?0:ease(cl((u-.95)/.45))*(1-ease(cl((u-2.6)/.45))),oz=over?ease(cl((time-INTRO-SEG*seq.length)/.7)):0,leg=isLeg(t),zz=1+(Z.z[2]-1)*cz-(leg?.27*oz:0),fx=100+Z.z[0],fy=232+Z.z[1],ty=(leg?-155:-70)*oz;
+  const sh=u>.68&&u<1&&!over?Math.sin(u*90)*5*(1-(u-.68)/.32):0;
+  cam.setAttribute('transform',`translate(${(200+(fx-200)*(1-cz)+sh).toFixed(2)} ${(350+(fy-350)*(1-cz)+ty).toFixed(2)}) scale(${zz.toFixed(3)}) translate(${-fx} ${-fy})`);
+  const lift=g.c*(8+4*pul)*on,sx=Math.max(.04,Math.abs(Math.cos(turn*Math.PI)));
+  fig.setAttribute('transform',`translate(200 ${232+g.d-lift}) scale(${sx.toFixed(3)} 1) translate(-100 0)`);
+  V.forEach((o,n)=>{o.r.style.display=n===v?'':'none';if(n!==v)return;const j=o.j;
+   const wd=buildScale()*(1+.025*f);o.w.setAttribute('transform',`translate(100 0) scale(${wd.toFixed(3)} 1) translate(-100 0)`);
+   for(const s of[0,1]){const e=g.e[s],bend=Math.max(-1,Math.min(1,e/40));j['a'+s].setAttribute('transform',`rotate(${(g.a[s]-1.5*f).toFixed(2)})`);j['e'+s].setAttribute('transform',`translate(0 55) rotate(${(e+3*f*bend).toFixed(2)})`);
+    const hot=Z.m.includes(s?'bicR':'bicL')?f:f*.35;o.b[s].setAttribute('transform',`translate(${(-(4+7*hot)*bend).toFixed(2)} 0)`);o.t[s].setAttribute('transform',`translate(${(5*bend).toFixed(2)} 0)`);
+    j['l'+s].setAttribute('transform',`rotate(${g.l[s].toFixed(2)})`);j['k'+s].setAttribute('transform',`translate(0 66) rotate(${g.k[s].toFixed(2)})`);o.f[s].setAttribute('transform',`translate(0 ${(lift*.8).toFixed(2)})`)}
+   for(const[n2,m,x,y]of o.ms){const h=Z.m.includes(m)?f:0,r=1+.2*h+(h?0:.04*f),c=B0.map((b,q2)=>Math.round(b*1.04+(HOT[q2]-b*1.04)*.72*h));n2.setAttribute('fill',`rgb(${c.map(x=>Math.min(255,x))})`);n2.setAttribute('transform',`translate(${x} ${y}) scale(${r.toFixed(3)}) translate(${-x} ${-y})`)}
+   for(const n2 of o.l)n2.setAttribute('opacity',(Z.m.includes(n2.dataset.l)?.25+.75*f:.3).toFixed(2))});
+  const since=u-.7;$('#fxf').setAttribute('opacity',since>0&&since<.35&&!over?(.75*(1-since/.35)).toFixed(2):0);
+  $('#fxl').setAttribute('opacity',over?.12:(.75*cz+.15).toFixed(2));$('#fxl').setAttribute('transform',`rotate(${(time*6).toFixed(1)} 200 330)`);
+  if(u>.7&&hit!==i&&!over){hit=i;$('#fxn').textContent=Z.n;const n=$('#fxn');n.classList.remove('go');void n.offsetWidth;n.classList.add('go');
+   for(let p=0;p<26;p++)sp.push({x:fx,y:fy,a:Math.random()*6.283,v:90+Math.random()*190,t:time});try{navigator.vibrate&&navigator.vibrate(40)}catch(e){}}
+  sp=sp.filter(p=>time-p.t<.9);$('#fxs').innerHTML=sp.map(p=>{const w=time-p.t;return`<circle cx="${(p.x+Math.cos(p.a)*p.v*w).toFixed(1)}" cy="${(p.y+Math.sin(p.a)*p.v*w+90*w*w).toFixed(1)}" r="${(3.4*(1-w/.9)).toFixed(1)}" fill="${p.v>180?'#ff3b4e':'#e5b35d'}"/>`}).join('')}
+ if(quick){time=INTRO+SEG*seq.length+1;over=false;end();draw();return}
+ const step=n=>{if(run!==FXR)return;if(last)time+=Math.min(.05,(n-last)/1000);last=n;if(!over&&time>=INTRO+SEG*seq.length)end();draw();requestAnimationFrame(step)};
+ draw();requestAnimationFrame(step)}
+const isLeg=t=>t==='LA'||t==='LB';
+$('#flexB').onclick=()=>{const s=LOGS[view];playFlex(view,s&&s.done?s:null)};
 
 /* ---- Add to Home Screen ---- */
 const UA=navigator.userAgent,IOS=/iPhone|iPad|iPod/.test(UA)||(/Macintosh/.test(UA)&&navigator.maxTouchPoints>1),ANDROID=/Android/.test(UA);

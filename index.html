@@ -63,6 +63,7 @@
   <div id="dur" hidden><label class="mut" for="mins">Minutes</label><input id="mins" type="number" inputmode="numeric" min="0"><button class="btn" id="reopen" type="button">Reopen</button></div>
   <p id="logMsg" aria-live="polite"></p>
   <button type="button" class="btn sm" id="replay" style="margin-top:10px">Play today's intro</button>
+  <button type="button" class="btn sm" id="flexB" style="margin-top:6px">Watch this day's finish flex</button>
   <button type="button" class="btn sm" id="bossPrev" style="margin-top:6px">Watch the Arms-day boss fight</button>
   <button type="button" class="btn sm" id="gplay2" style="margin-top:6px">Play Monster Slash</button>
  </div>
@@ -214,6 +215,7 @@
 <div id="game" hidden role="dialog" aria-label="Monster Slash game"><canvas id="gc"></canvas><div class="ghud"><span>Score <b id="gs">0</b></span><span id="gh"></span><span>Rest <b id="grt">0:00</b></span><button type="button" class="btn" id="gx">Done</button></div><div class="gwp" id="gw"></div><button type="button" class="btn" id="gcall" disabled>Phalanx</button><div class="gend" id="gend" hidden><h2 id="get">Rest over</h2><p id="gem"></p><div id="gro"></div><p id="gnx" class="mut"></p><button type="button" class="btn" id="gagain">Play again</button><button type="button" class="btn big" id="gback">Back to my set</button></div></div>
 <div id="qz" hidden role="dialog" aria-label="RCAL practice"><div class="qh"><span id="qzR" class="num"></span><span id="qzT"></span><span id="qzC" class="num"></span><button type="button" class="btn" data-q="close">Close</button></div><div class="qv" id="qzO" hidden role="status"><b>Rest over</b><button type="button" class="btn gp" data-q="close">Back to my set</button></div><div class="qbd" id="qzB"></div><div class="qf" id="qzF"></div></div>
 <div id="intro" hidden role="dialog" aria-label="Workout intro"></div>
+<div id="flx" hidden role="dialog" aria-label="Workout complete"></div>
 <div id="ob" hidden role="dialog" aria-label="New player setup"><div class="obw"><div class="obd" id="obDots"></div><div id="obB"></div><div class="obn"><button type="button" class="btn" id="obBack">Back</button><button type="button" class="btn gp" id="obNext">Next</button></div></div></div>
 <nav class="tb" aria-label="Sections">
  <button type="button" id="t-today"><svg viewBox="0 0 24 24"><path d="M12 2l8 4.5v11L12 22l-8-4.5v-11z"/><path d="M9 12l2 2 4-4"/></svg>Today</button>

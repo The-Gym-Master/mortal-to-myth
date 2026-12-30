@@ -492,6 +492,7 @@ function renderLog0(){
  if(s&&s.done){g.textContent='Completed';g.disabled=true}
  else if(s&&s.st){g.textContent='Finish workout';g.disabled=false}
  else{g.textContent=view===today?'Start workout':'Mark complete';g.disabled=false}
+ $('#stw').hidden=!(s&&s.st);if(s&&s.st&&document.activeElement!==$('#stT')){const b=new Date(s.st);$('#stT').value=pad(b.getHours())+':'+pad(b.getMinutes())}
  $('#dur').hidden=!(s&&s.done);if(s&&s.done&&document.activeElement!==$('#mins'))$('#mins').value=s.min??'';
  tick();
  const ex=s?s.ex:newSession(view,t).ex;
@@ -741,6 +742,10 @@ $('#go').onclick=()=>{const s=ensure();if(!s.st&&view===today&&!s.done){let seen
  if(seen!==today){try{localStorage.setItem('il1intro',today)}catch(e){}playIntro(start)}else start()}else finish()};
 $('#replay').onclick=()=>playIntro(null,false);
 $('#bossPrev').onclick=()=>playIntro(null,true);
+/* fix a timer that was started too early or too late; logged sets are not touched. On blur, because the iPhone wheel reports every turn */
+$('#stT').onblur=e=>{const s=LOGS[view],v=e.target.value;if(!s||!s.st||!/^\d\d:\d\d$/.test(v))return;const b=new Date(s.st),[h,m]=v.split(':').map(Number);if(b.getHours()===h&&b.getMinutes()===m)return;b.setHours(h,m,0,0);
+ const end=s.done?s.en:Date.now(),bad=end&&+b>end;if(!bad){s.st=+b;if(s.done&&s.en)s.min=Math.max(1,Math.round((s.en-s.st)/60000));saveLog(view)}
+ setTimeout(()=>{renderLog();renderHist()},0);$('#logMsg').textContent=bad?'That time is later than '+(s.done?'the end of the workout.':'now.'):'Start time changed to '+new Date(s.st).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+'.'};
 $('#reopen').onclick=()=>{const s=LOGS[view];if(s){s.done=false;$('#logMsg').textContent='';saveLog(view);renderLog();renderHist()}};
 
 function save(){CY=null;S.u=Date.now();put('il1',S);render()}

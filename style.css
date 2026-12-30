@@ -406,3 +406,4 @@ button,summary,a,label{touch-action:manipulation}
 #gro b{display:block;font-size:15px}
 #gagain{width:100%;margin-bottom:8px}
 .ghud{gap:8px;white-space:nowrap}.ghud b{font-size:19px}#gh{font-size:18px;letter-spacing:0}
+#mus h3{margin:16px 0 6px;color:var(--red)}.mr{display:grid;grid-template-columns:7em minmax(0,1fr);gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}.mr span{color:var(--mut)}

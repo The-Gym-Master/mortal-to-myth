@@ -730,7 +730,7 @@ $('#gc').addEventListener('pointerdown',e=>{if(!G.on)return;e.preventDefault();c
  G.m=G.m.filter(m=>!m.dead);gHud()});
 $('#gcall').onclick=gCall;$('#gagain').onclick=gStart;
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&G.dirty)gStore()});window.addEventListener('pagehide',()=>{if(G.dirty)gStore()});
-$('#gplay').onclick=gStart;$('#gplay2').onclick=gStart;$('#gx').onclick=gClose;$('#gback').onclick=gClose;
+$('#gx').onclick=gClose;$('#gback').onclick=gClose;
 window.addEventListener('resize',()=>{if(!$('#game').hidden)gSize()});
 $('#restBtn').onclick=()=>startRest(60,'Resting');
 $('#rplus').onclick=()=>{if(restEnd)restEnd=Math.max(restEnd,Date.now())+30000;restTick()};
@@ -828,12 +828,12 @@ function cleanBackup(b){
  if(isO(m)){p={name:str(m.name,20),ft:str(m.ft,3),inch:str(m.inch,4),wt:str(m.wt,6),exp:['new','mid','pro'].includes(m.exp)?m.exp:'mid',goal:['muscle','recomp','fat'].includes(m.goal)?m.goal:'muscle',teen:m.teen===true,lifts:{},ch:cleanCh(m.ch),u:Date.now()};
   if(isO(m.lifts))for(const[k]of KEYL){const x=num(+m.lifts[k],1,2000,0);if(x)p.lifts[k]=Math.round(x)}
   if(m.own===true){p.own=true;p.tg=smap(m.tg,120,90);p.tr=smap(m.tr,10,300);if(isO(m.n)&&['k','p','f','c','w','k2'].every(k=>typeof m.n[k]==='number'&&isFinite(m.n[k])))p.n={k:m.n.k,p:m.n.p,f:m.n.f,c:m.n.c,w:m.n.w,k2:m.n.k2}}}
- return{s,l,p,kills:Math.round(num(b.kills,0,1e7,0)),best:Math.round(num(b.best,0,1e7,0)),score:Math.round(num(b.score,0,1e9,num(b.best,0,1e7,0)))}}
+ return{s,l,p,kills:Math.round(num(b.kills,0,1e7,0)),best:Math.round(num(b.best,0,1e7,0)),score:Math.round(num(b.score,0,1e9,num(b.best,0,1e7,0))),quiz:isO(b.quiz)?qClean(b.quiz):null}}
 const lastBk=()=>{try{return localStorage.getItem('il1bk')||''}catch(e){return''}};
 function bkLine(){const l=lastBk();$('#bkL').textContent=l?'Last backup: '+nice(l)+'.':'No backup yet.'}
 function bkNudge(){const l=lastBk(),n=Object.values(LOGS).filter(x=>x&&x.done).length;return n>=5&&(!l||l<addD(today,-14))?' It has been a while since your last backup. You can make one in the History tab.':''}
 async function backUp(){
- const t=JSON.stringify({kind:'gym-backup',v:1,saved:today,state:S,logs:LOGS,player:P,kills:GK,best:G.best,score:G.sc}),name='mortal-to-myth-backup-'+today;
+ const t=JSON.stringify({kind:'gym-backup',v:1,saved:today,state:S,logs:LOGS,player:P,kills:GK,best:G.best,score:G.sc,quiz:QS}),name='mortal-to-myth-backup-'+today;
  const say=m=>{$('#bkM').textContent=m},ok=()=>{put('il1bk',today);bkLine();say('Backup made. Keep the file somewhere safe, like iCloud Drive.')};
  let f=null;for(const[x,m]of[['.json','application/json'],['.txt','text/plain']]){try{const c=new File([t],name+x,{type:m});if(navigator.canShare&&navigator.canShare({files:[c]})){f=c;break}}catch(e){}}
  if(f&&TOUCH){try{await navigator.share({files:[f]});ok();return}catch(e){if(e&&e.name==='AbortError'){say('Backup cancelled.');return}}}
@@ -844,7 +844,7 @@ async function restore(file){
  if(has&&!confirm('Replace everything saved on this phone with this backup?'))return;
  const old=['il1','il1logs','il1me'].map(k=>[k,localStorage.getItem(k)]);
  if(!(put('il1',r.s)&&put('il1logs',r.l)&&(r.p?put('il1me',r.p):(localStorage.removeItem('il1me'),true)))){for(const[k,v]of old)try{v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}$('#bkM').textContent='The backup did not fit on this phone. Nothing was changed.';return}
- put('il1kills',String(r.kills));put('il1best',String(r.best));put('il1score',String(r.score));put('il1msg','Backup restored.');
+ put('il1kills',String(r.kills));put('il1best',String(r.best));put('il1score',String(r.score));if(r.quiz)put('il1quiz',r.quiz);put('il1msg','Backup restored.');
  history.replaceState(null,'','#history');location.reload()}
 const TOUCH=matchMedia('(pointer: coarse)').matches;
 $('#bkUp').onclick=backUp;$('#bkIn').onclick=()=>$('#bkF').click();
@@ -852,6 +852,99 @@ $('#bkF').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)restore(
 $('#obB').addEventListener('click',e=>{if(e.target.closest('#obRes'))$('#bkF').click()});
 bkLine();
 try{const m=localStorage.getItem('il1msg');if(m){$('#bkM').textContent=m;localStorage.removeItem('il1msg')}}catch(e){}
+
+/* ---- RCAL practice: multiple choice for the rest between sets, and a full timed exam. Questions come from lock.js. ---- */
+const QA=[['care','Quality of care',25],['life','Quality of life',25],['setting','Care setting',10],['money','Financial',5],['risk','Risk',5],['reg','Regulatory',5]];
+const QB=Array.isArray(window.QUIZ)&&window.QUIZ.length?window.QUIZ:null,QM=new Map((QB||[]).map(q=>[q.id,q])),QMIN=90*60;
+const QID=/^(care|life|setting|money|risk|reg)\d{1,3}$/,area=id=>id.replace(/\d+$/,''),aName=id=>(QA.find(a=>a[0]===area(id))||['',''])[1];
+/* a: id -> [tries, right, last one right, counter]; ex: the open exam; h: finished exams */
+function qClean(o){const r={v:1,n:0,a:{},ex:null,h:[]};if(!isO(o))return r;const N=(x,a,b)=>Math.round(num(x,a,b,a)),okid=i=>typeof i==='string'&&QID.test(i)&&(!QB||QM.has(i));
+ r.n=N(o.n,0,1e7);
+ if(isO(o.a))for(const i of Object.keys(o.a).slice(0,2000)){const x=o.a[i];if(okid(i)&&Array.isArray(x))r.a[i]=[N(x[0],0,1e6),N(x[1],0,1e6),x[2]?1:0,N(x[3],0,1e7)]}
+ const e=o.ex;if(isO(e)&&Array.isArray(e.q)&&e.q.length>0&&e.q.length<=200&&e.q.every(okid)&&Array.isArray(e.o)&&Array.isArray(e.c)&&e.o.length===e.q.length&&e.c.length===e.q.length&&e.o.every(s=>typeof s==='string'&&[...s].sort().join('')==='0123'))
+  r.ex={q:[...e.q],o:[...e.o],c:e.c.map(c=>[0,1,2,3].includes(c)?c:-1),p:N(e.p,0,e.q.length-1),t:N(e.t,0,QMIN)};
+ if(Array.isArray(o.h))for(const h of o.h.slice(-30)){if(!isO(h)||!DAY.test(h.d)||!isO(h.a))continue;const a={};for(const[k]of QA)if(Array.isArray(h.a[k]))a[k]=[N(h.a[k][0],0,200),N(h.a[k][1],0,200)];
+  r.h.push({d:h.d,ok:N(h.ok,0,200),n:N(h.n,0,200),t:N(h.t,0,QMIN),a,m:(Array.isArray(h.m)?h.m:[]).filter(x=>Array.isArray(x)&&okid(x[0])).slice(0,200).map(x=>[x[0],[1,2,3].includes(x[1])?x[1]:-1])})}
+ return r}
+let QS=qClean(null);try{QS=qClean(JSON.parse(localStorage.getItem('il1quiz')||'null'))}catch(e){}
+const qSave=()=>put('il1quiz',QS);
+const QZ={on:false,v:'home',cur:null,r:false,last:0,sv:0,rv:false};
+const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const mmss=s=>Math.floor(s/60)+':'+pad(s%60),pct=(a,b)=>b?Math.round(a/b*100):0,plural=(n,w)=>n+' '+w+(n===1?'':'s');
+function qMark(id,right){const x=QS.a[id]||[0,0,0,0];QS.n++;QS.a[id]=[x[0]+1,x[1]+(right?1:0),right?1:0,QS.n]}
+/* a missed question comes back after 6 others; then new ones; then the ones seen longest ago */
+function qPick(){const cur=QZ.cur&&QZ.cur.id,l=QB.filter(q=>q.id!==cur),due=l.filter(q=>{const x=QS.a[q.id];return x&&!x[2]&&QS.n-x[3]>=6}).sort((a,b)=>QS.a[a.id][3]-QS.a[b.id][3]);
+ const nw=l.filter(q=>!QS.a[q.id]);let q;
+ if(due.length&&(!QZ.rv||!nw.length)){q=due[0];QZ.rv=true}
+ else{QZ.rv=false;q=nw.length?nw[Math.floor(Math.random()*nw.length)]:shuf([...l].sort((a,b)=>QS.a[a.id][3]-QS.a[b.id][3]).slice(0,12))[0]}
+ QZ.cur={id:q.id,o:shuf([0,1,2,3]),c:-1}}
+function qOpen(v){if(!QB)return;QZ.on=true;QZ.r=restEnd>Date.now();QZ.last=Date.now();$('#qz').hidden=false;
+ if(v==='rest')v=QS.ex&&QZ.v==='exam'?'exam':'quick';
+ qGo(v)}
+function qGo(v){QZ.v=v;if(v==='quick'&&!QZ.cur)qPick();qShow();$('#qzB').scrollTop=0}
+function qClose(){qSave();QZ.on=false;$('#qz').hidden=true;qLabel()}
+const qOver=()=>QZ.r&&(!restEnd||restEnd<=Date.now());
+const opts=(q,o,c,show)=>`<div class="qo" role="group" aria-label="Answers">${o.map((k,i)=>{k=+k;const s=show?(k===0?' ok':k===c?' no':''):(k===c?' sel':'');
+ return`<button type="button" class="qa${s}" data-c="${k}" aria-pressed="${k===c}"${show?' disabled':''}><b>${'ABCD'[i]}</b><span>${esc(q.o[k])}${show&&k===0?'<em>Correct answer</em>':show&&k===c?'<em>Your answer</em>':''}</span></button>`}).join('')}</div>`;
+const qBars=a=>`<div class="qb">${QA.map(([k,n])=>{const x=a[k]||[0,0];return`<div><span>${n}</span><b>${x[1]?`${x[0]} of ${x[1]}`:'Not tried'}</b><i><u style="width:${pct(x[0],x[1])}%"></u></i></div>`}).join('')}</div>`;
+function qShow(){const b=$('#qzB'),f=$('#qzF');let h='',t='',q;
+ if(QZ.v==='home'){
+  const a={};let miss=0;for(const[k]of QA)a[k]=[0,0];for(const i in QS.a){const x=QS.a[i],r=a[area(i)];if(!r)continue;r[1]++;if(x[2])r[0]++;else miss++}
+  const tried=Object.keys(QS.a).length,e=QS.ex;
+  h=`<h2>RCAL practice</h2><p class="mut">${QB.length} original questions, weighted like the exam areas.</p>
+  <button type="button" class="btn big" data-q="quick">Quick questions</button>
+  <button type="button" class="btn qw" data-q="exam">${e?`Continue exam <small>${e.c.filter(c=>c>=0).length} of ${e.q.length} answered · ${mmss(QMIN-e.t)} left</small>`:'Full practice exam <small>75 questions · 90 minutes</small>'}</button>
+  ${e?'<button type="button" class="btn sm" data-q="drop">Throw away this exam</button>':''}
+  <h3>Your last answers by area</h3><p class="mut">${tried?`${tried} of ${QB.length} questions tried.${miss?` ${plural(miss,'missed question')} will come back.`:''}`:'Nothing answered yet.'}</p>${qBars(a)}
+  ${QS.h.length?`<h3>Finished exams</h3>${QS.h.map((x,i)=>`<button type="button" class="btn qw" data-h="${i}">${x.ok} of ${x.n} right (${pct(x.ok,x.n)}%) <small>${nice(x.d)} · ${mmss(x.t)}</small></button>`).reverse().join('')}`:''}
+  <p class="mut qn">These are practice questions written by Claude for study. They are not real exam questions and are not connected to NAB, and a score here does not predict an exam result. On the job, follow your state's rules.</p>
+  <button type="button" class="btn sm" data-q="game">Play Monster Slash instead</button>`;f.innerHTML=''}
+ else if(QZ.v==='quick'){const c=QZ.cur;q=QM.get(c.id);const done=c.c>=0;t='Quick questions';
+  h=`<p class="qk">${esc(aName(c.id))}${QS.a[c.id]&&!done?' · seen before':''}</p><h2 class="qq" id="qq">${esc(q.q)}</h2>${opts(q,c.o,c.c,done)}${done?`<div class="qy ${c.c===0?'ok':'no'}" role="status"><b>${c.c===0?'Right.':'Not quite.'}</b> ${esc(q.w)}</div>`:''}`;
+  f.innerHTML=`<button type="button" class="btn" data-q="home">Menu</button><button type="button" class="btn gp" data-q="next"${done?'':' disabled'}>Next question</button>`}
+ else if(QZ.v==='exam'){const e=QS.ex;q=QM.get(e.q[e.p]);t=`Question ${e.p+1} of ${e.q.length}`;
+  h=`<p class="qk"><span>${e.c.filter(c=>c>=0).length} answered</span><button type="button" class="ql" data-q="end">Finish exam</button></p><h2 class="qq" id="qq">${esc(q.q)}</h2>${opts(q,[...e.o[e.p]],e.c[e.p],false)}`;
+  f.innerHTML=`<button type="button" class="btn" data-q="prev"${e.p?'':' disabled'}>Previous</button><button type="button" class="btn gp" data-q="fwd">${e.p<e.q.length-1?'Next':'Review and finish'}</button>`}
+ else if(QZ.v==='end'){const e=QS.ex,n=e.c.filter(c=>c<0).length;t='Finish exam';
+  h=`<h2>Finish the exam?</h2><p>${n?`${plural(n,'question')} still ${n===1?'has':'have'} no answer. Blank answers count as wrong.`:'Every question has an answer.'} You have ${mmss(QMIN-e.t)} left.</p><div class="qg">${e.q.map((_,i)=>`<button type="button" data-p="${i}" class="${e.c[i]>=0?'on':''}" aria-label="Question ${i+1}, ${e.c[i]>=0?'answered':'blank'}">${i+1}</button>`).join('')}</div>`;
+  f.innerHTML=`<button type="button" class="btn" data-q="exam">Keep going</button><button type="button" class="btn gp" data-q="score">Finish and score</button>`}
+ else{const x=QS.h[QZ.h];t='Exam result';
+  h=`<h2>${x.ok} of ${x.n} right</h2><p class="mut">${pct(x.ok,x.n)}% · ${nice(x.d)} · ${mmss(x.t)} used</p>${qBars(x.a)}${x.m.length?`<h3>Missed questions</h3>${x.m.map(([i,c])=>{const m=QM.get(i);return m?`<div class="qm"><p class="qk">${esc(aName(i))}</p><b>${esc(m.q)}</b><p class="no">${c>0?'You chose: '+esc(m.o[c]):'Left blank'}</p><p class="ok">Correct: ${esc(m.o[0])}</p><p class="mut">${esc(m.w)}</p></div>`:''}).join('')}`:'<p>No misses.</p>'}`;
+  f.innerHTML='<button type="button" class="btn gp" data-q="home">Menu</button>'}
+ b.innerHTML=h;$('#qzT').textContent=t;f.hidden=!f.innerHTML;qHead()}
+function qHead(){const o=qOver(),e=QS.ex,r=$('#qzR');$('#qzO').hidden=!o;
+ r.textContent=QZ.r&&!o?'Rest '+mmss(Math.max(0,Math.ceil((restEnd-Date.now())/1000))):'';
+ const c=$('#qzC');c.textContent=e&&(QZ.v==='exam'||QZ.v==='end')?mmss(QMIN-e.t)+' left':'';c.classList.toggle('no',!!e&&QMIN-e.t<300)}
+function qScore(){const e=QS.ex;if(!e)return;const a={},m=[];let ok=0;for(const[k]of QA)a[k]=[0,0];
+ e.q.forEach((id,i)=>{const r=e.c[i]===0,x=a[area(id)];x[1]++;if(r){x[0]++;ok++}else m.push([id,e.c[i]]);qMark(id,r)});
+ QS.h.push({d:ds(new Date()),ok,n:e.q.length,t:e.t,a,m});QS.h=QS.h.slice(-30);QS.ex=null;QZ.h=QS.h.length-1;qSave();qGo('res')}
+function qNew(){let l=[];for(const[k,,n]of QA)l=l.concat(shuf(QB.filter(q=>area(q.id)===k)).slice(0,n));shuf(l);
+ QS.ex={q:l.map(q=>q.id),o:l.map(()=>shuf([0,1,2,3]).join('')),c:l.map(()=>-1),p:0,t:0};qSave()}
+$('#qz').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset,x=QS.ex;
+ if(d.c!==undefined){const c=+d.c;
+  if(QZ.v==='quick'){if(QZ.cur.c>=0)return;QZ.cur.c=c;qMark(QZ.cur.id,c===0);qSave();qShow();const y=$('.qy');if(y)y.scrollIntoView({block:'nearest'})}
+  else if(QZ.v==='exam'){x.c[x.p]=c;qSave();qShow()}
+  return}
+ if(d.p!==undefined){x.p=+d.p;qGo('exam');return}
+ if(d.h!==undefined){QZ.h=+d.h;qGo('res');return}
+ switch(d.q){
+  case'quick':case'home':case'end':qGo(d.q);break;
+  case'next':qPick();qGo('quick');break;
+  case'exam':if(!x)qNew();QZ.last=Date.now();qGo('exam');break;
+  case'prev':if(x.p)x.p--;qSave();qGo('exam');break;
+  case'fwd':if(x.p<x.q.length-1){x.p++;qSave();qGo('exam')}else qGo('end');break;
+  case'score':qScore();break;
+  case'drop':if(confirm('Throw away this exam? Its answers will not be scored.')){QS.ex=null;qSave();qGo('home')}break;
+  case'game':qClose();gStart();break;
+  case'close':qClose()}});
+/* the exam clock only runs while an exam question is on the screen */
+setInterval(()=>{if(!QZ.on)return;const n=Date.now(),e=QS.ex;
+ if(e&&(QZ.v==='exam'||QZ.v==='end')&&!document.hidden){QZ.ms=(QZ.ms||0)+Math.min(2000,n-QZ.last);while(QZ.ms>=1000){QZ.ms-=1000;e.t++}if(e.t>=QMIN){e.t=QMIN;qScore()}else if(++QZ.sv%20===0)qSave()}
+ QZ.last=n;qHead()},500);
+document.addEventListener('visibilitychange',()=>{if(QZ.on&&document.hidden)qSave();QZ.last=Date.now()});window.addEventListener('pagehide',()=>{if(QZ.on)qSave()});
+function qLabel(){$('#gplay').textContent=QB?(QS.ex&&QZ.v==='exam'?'Exam':'Quiz'):'Play';$('#gplay2').textContent=QB?'RCAL practice exam':'Play Monster Slash'}
+$('#gplay').onclick=()=>QB?qOpen('rest'):gStart();$('#gplay2').onclick=()=>QB?qOpen('home'):gStart();
+if(QS.ex)QZ.v='exam';qLabel();
 
 /* ---- Add to Home Screen ---- */
 const UA=navigator.userAgent,IOS=/iPhone|iPad|iPod/.test(UA)||(/Macintosh/.test(UA)&&navigator.maxTouchPoints>1),ANDROID=/Android/.test(UA);
@@ -882,7 +975,7 @@ if(!APPED&&(IOS||ANDROID)&&!P)guide(fresh);else fresh();
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 
 /* ---- A Home Screen app can stay open for days: move to the new day, except in the middle of a workout ---- */
-function newDay(){if(ds(new Date())===today||!$('#ob').hidden||introOn||G.on)return;const s=LOGS[today];if(s&&s.st&&!s.done&&Date.now()-(s.u||s.st)<3*3600e3)return;location.reload()}
+function newDay(){if(ds(new Date())===today||!$('#ob').hidden||introOn||G.on||QZ.on)return;const s=LOGS[today];if(s&&s.st&&!s.done&&Date.now()-(s.u||s.st)<3*3600e3)return;location.reload()}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){newDay();if(REG)REG.update().catch(()=>{})}});
 setInterval(newDay,60000);
 

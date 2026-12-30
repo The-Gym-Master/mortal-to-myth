@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex">
 <title>Mortal to Myth</title>
 <meta name="description" content="A free gym app that turns training into a climb. Log your sets, clear daily quests, level up, and beat a boss at the end of every cycle.">
 <meta name="theme-color" content="#0b0a08">
@@ -18,7 +19,8 @@
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="lk">
+<div id="lock" hidden role="dialog" aria-label="Passcode"><div class="inw"><img src="icons/icon-192.png" alt=""><h2>Private for now</h2><p class="mut">Mortal to Myth is closed for a while. Anything you saved on this phone is still here and will be waiting when it opens again.</p><label for="lkI">Passcode</label><input id="lkI" type="text" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX"><button type="button" class="btn big" id="lkB">Open</button><p id="lkM" role="status"></p></div></div>
 <main>
 
 <section class="view" id="v-today">
@@ -210,6 +212,7 @@
 
 <div id="rest" hidden aria-live="polite"><div class="rtx"><b id="rt" class="num">0:00</b><span id="rm"></span></div><button type="button" class="btn" id="rplus">+30s</button><button type="button" class="btn gp" id="gplay">Play</button><button type="button" class="btn" id="rskip">Skip</button></div>
 <div id="game" hidden role="dialog" aria-label="Monster Slash game"><canvas id="gc"></canvas><div class="ghud"><span>Score <b id="gs">0</b></span><span id="gh"></span><span>Rest <b id="grt">0:00</b></span><button type="button" class="btn" id="gx">Done</button></div><div class="gwp" id="gw"></div><button type="button" class="btn" id="gcall" disabled>Phalanx</button><div class="gend" id="gend" hidden><h2 id="get">Rest over</h2><p id="gem"></p><div id="gro"></div><p id="gnx" class="mut"></p><button type="button" class="btn" id="gagain">Play again</button><button type="button" class="btn big" id="gback">Back to my set</button></div></div>
+<div id="qz" hidden role="dialog" aria-label="RCAL practice"><div class="qh"><span id="qzR" class="num"></span><span id="qzT"></span><span id="qzC" class="num"></span><button type="button" class="btn" data-q="close">Close</button></div><div class="qv" id="qzO" hidden role="status"><b>Rest over</b><button type="button" class="btn gp" data-q="close">Back to my set</button></div><div class="qbd" id="qzB"></div><div class="qf" id="qzF"></div></div>
 <div id="intro" hidden role="dialog" aria-label="Workout intro"></div>
 <div id="ob" hidden role="dialog" aria-label="New player setup"><div class="obw"><div class="obd" id="obDots"></div><div id="obB"></div><div class="obn"><button type="button" class="btn" id="obBack">Back</button><button type="button" class="btn gp" id="obNext">Next</button></div></div></div>
 <nav class="tb" aria-label="Sections">
@@ -222,6 +225,6 @@
 <div id="inst" hidden role="dialog" aria-label="Add to Home Screen"><div class="inw"><img src="icons/icon-192.png" alt=""><h2 id="inT"></h2><p class="mut" id="inP" style="margin:0"></p><ol id="inS"></ol><button type="button" class="btn big" id="inGo" hidden></button><button type="button" class="btn sm" id="inX">Not now, use it in the browser</button><p class="mut" id="inN" style="font-size:14px;margin:0"></p></div></div>
 <div id="upd" hidden role="status"><span>A new version is ready.</span><button type="button" class="btn gp" id="updB">Update</button></div>
 <input type="file" id="bkF" hidden aria-label="Backup file">
-<script src="app.js"></script>
+<script src="lock.js"></script>
 </body>
 </html>

@@ -26,7 +26,7 @@ PA:{n:'Push',f:'Chest and shoulders',ex:[
 ['Hanging leg raise (optional)','3 × 15 · your weight',''],
 ['Incline treadmill walk (optional)','15–20 min','Pick a speed and incline where you can still talk.']]},
 PB:{n:'Pull',f:'Back, rear delts and traps',ex:[
-['Assisted pull-up','3 × 10','Chin over the bar without craning your neck. Drop the assist by one plate when all sets hit 10.'],
+['Pull-up','3 × up to 10','Bodyweight, so leave the weight box empty. Full hang to chin over the bar, stop 1 rep before your form breaks. When all sets hit 10, add weight with a belt. Can\'t do 3 yet? Use the assisted machine until you can.'],
 ['Lat pulldown','3 × 8–10 · your weight','Pull to your upper chest, never behind the neck.'],
 ['Seated cable row','3 × 10 · your weight','Neutral spine, squeeze the shoulder blades.'],
 ['Close-grip lat pulldown','2 × 10 · your weight to failure',''],
@@ -50,7 +50,7 @@ LA:{n:'Legs A',f:'Legs and core',ex:[
 ['Hanging leg raise','3 × 15','']]},
 UP:{n:'Upper',f:'Shoulders and back',ex:[
 ['Face pull, rope (warm-up)','2 × 15','Light. Warms up the shoulder.','add'],
-['Assisted pull-up','3 × 10','Chin over the bar without craning your neck. Drop the assist by one plate when all sets hit 10.'],
+['Pull-up','3 × up to 10','Bodyweight, so leave the weight box empty. Full hang to chin over the bar, stop 1 rep before your form breaks. When all sets hit 10, add weight with a belt. Can\'t do 3 yet? Use the assisted machine until you can.'],
 ['Shoulder press machine','3 × 8 · your weight',''],
 ['Chest-supported row','3 × 10','Chest stays on the pad, so the lower back rests.'],
 ['Incline dumbbell press','2 × 10 · your weight','Lighter than Push day.'],
@@ -258,7 +258,7 @@ let LOGS={};try{const l=JSON.parse(localStorage.getItem('il1logs')||'null');if(l
 const selT={};
 const nSets=s=>{const m=/^(\d+)\s*×/.exec(s);return m?+m[1]:1};
 const isTime=s=>/min|rounds/.test(s);
-const newSession=(d,t)=>({pv:2,d,t,st:null,en:null,done:false,min:null,u:0,ex:W[t].ex.map(e=>({n:e[0],k:isTime(e[1])?'t':'w',sets:Array.from({length:isTime(e[1])?1:nSets(e[1])},()=>['','',0])}))});
+const newSession=(d,t)=>({pv:3,d,t,st:null,en:null,done:false,min:null,u:0,ex:W[t].ex.map(e=>({n:e[0],k:isTime(e[1])?'t':'w',sets:Array.from({length:isTime(e[1])?1:nSets(e[1])},()=>['','',0])}))});
 
 const filled=x=>x[0]!==''||x[1]!=='';
 const hasData=s=>!!s&&(!!s.st||s.done||s.ex.some(e=>e.sets.some(x=>filled(x)||x[2])));
@@ -796,8 +796,9 @@ $('#obBack').onclick=()=>{obRead();if(OB.st>0){OB.st--;obDraw()}};
 $('#obB').addEventListener('click',e=>{const b=e.target.closest('[data-ck]');if(!b)return;const k=b.dataset.ck;let v=b.dataset.cv;if(k==='skin')v=+v;OB.d.ch[k]=v;obDraw()});
 
 /* today's workout may have been opened before the plan changed: add what is new, drop moved exercises nobody touched */
-{const L=LOGS[today];if(L&&!L.done&&!L.pv&&W[L.t]&&L.ex){const fr=newSession(today,L.t).ex,has=n=>L.ex.some(e=>base(e.n)===base(n)),moved=/^(Face pull, rope \(warm-up\)|Cable lateral raise)$/;
- L.ex=L.ex.filter(e=>!moved.test(e.n)||fr.some(f=>f.n===e.n)||e.sets.some(x=>filled(x)||x[2]));for(const e of fr)if(!has(e.n))L.ex.push(e);L.pv=2;saveLog(today)}}
+{const L=LOGS[today];if(L&&!L.done&&L.pv!==3&&W[L.t]&&L.ex){const fr=newSession(today,L.t).ex,has=n=>L.ex.some(e=>base(e.n)===base(n)),moved=/^(Face pull, rope \(warm-up\)|Cable lateral raise)$/;
+ L.ex=L.ex.filter(e=>!moved.test(e.n)||fr.some(f=>f.n===e.n)||e.sets.some(x=>filled(x)||x[2]));for(const e of L.ex)if(e.n==='Assisted pull-up'&&!e.sets.some(x=>filled(x)||x[2]))e.n='Pull-up';
+ for(const e of fr)if(!has(e.n)&&!(e.n==='Pull-up'&&has('Assisted pull-up')))L.ex.push(e);L.pv=3;saveLog(today)}}
 $('#editMe').onclick=()=>{obOpen();OB.st=3;obDraw()};
 applyPlayer();render();
 
@@ -820,7 +821,7 @@ function cleanBackup(b){
  if(Array.isArray(b.state.trials))s.trials=RANKS.map(r=>r.r).filter(r=>r!=='E'&&b.state.trials.includes(r));
  const l={};
  if(isO(b.logs))for(const d in b.logs){const x=b.logs[d];if(!DAY.test(d)||!isO(x)||!known(x.t)||!Array.isArray(x.ex))continue;
-  l[d]={d,t:x.t,st:num(x.st,0,9e15,null),en:num(x.en,0,9e15,null),done:x.done===true,...(x.pv===2?{pv:2}:{}),min:num(x.min,0,1440,null),u:num(x.u,0,9e15,0),
+  l[d]={d,t:x.t,st:num(x.st,0,9e15,null),en:num(x.en,0,9e15,null),done:x.done===true,...(x.pv===3?{pv:3}:{}),min:num(x.min,0,1440,null),u:num(x.u,0,9e15,0),
    ex:x.ex.filter(e=>isO(e)&&Array.isArray(e.sets)).slice(0,60).map(e=>{const o={n:str(e.n,80),k:e.k==='t'?'t':'w',sets:e.sets.filter(Array.isArray).slice(0,40).map(y=>{const z=[str(y[0],12),str(y[1],12),y[2]?1:0];if(y[3])z.push(1);return z})};
     if([1,2,3,4,5].includes(e.f))o.f=e.f;if(e.tg)o.tg=str(e.tg,90);return o})}}
  let p=null;const m=b.player;

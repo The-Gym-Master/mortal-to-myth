@@ -9,6 +9,8 @@ const put=(k,v)=>{try{localStorage.setItem(k,typeof v==='string'?v:JSON.stringif
 const pad=n=>String(n).padStart(2,'0');
 const ds=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const parse=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const DAY={test:v=>typeof v==='string'&&/^\d{4}-\d\d-\d\d$/.test(v)&&ds(parse(v))===v},known=t=>typeof t==='string'&&Object.hasOwn(W,t);
+const isO=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
 const addD=(s,n)=>{const d=parse(s);d.setDate(d.getDate()+n);return ds(d)};
 const monday=s=>{const d=parse(s);d.setDate(d.getDate()-((d.getDay()+6)%7));return ds(d)};
 const nice=s=>parse(s).toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'});
@@ -174,8 +176,10 @@ function fig(cx,side,m){
 function bodyMap(n){const m=musclesFor(n);if(!m)return'';return`<div class="bm"><svg viewBox="0 0 200 222" role="img" aria-label="Main muscle: ${m.p.map(k=>MN[k]).join(', ')}">${fig(50,'front',m)}${fig(150,'back',m)}</svg><div class="bl"><span class="kp">Main: ${m.p.map(k=>MN[k]).join(', ')}</span>${m.s.length?`<span class="ks">Also hits: ${m.s.map(k=>MN[k]).join(', ')}</span>`:''}</div></div>`}
 const today=ds(new Date());
 let S={start:today,split:5,days:{},weeks:{},trials:[],u:0};
-let view=today,tab=null;
+let view=today;
 try{const l=JSON.parse(localStorage.getItem('il1')||'null');if(l&&l.days)S=Object.assign(S,l)}catch(e){}
+/* an earlier version let quiz buttons add stray entries to the day's quests */
+for(const d in S.days){const x=S.days[d];if(x&&Array.isArray(x.q))x.q=x.q.filter(i=>Object.hasOwn(Q,i))}
 
 const CYC=['PA','PB','LEG','AR','REC'];let CY=null;
 function cyc(){if(CY)return CY;CY={};let pos=0,n=0;const end=addD(today,40);
@@ -186,12 +190,7 @@ function cyc(){if(CY)return CY;CY={};let pos=0,n=0;const end=addD(today,40);
 const typeOf=d=>{const c=cyc()[d];return c?c.t:'REC'};
 const isTrain=t=>t!=='REC';
 const questsFor=t=>[isTrain(t)?'train':t==='REC'?'cardio':null,'prehab','steps','protein','water','sleep'].filter(Boolean);
-const MEALS=[
-{id:'m1',t:'8:00 AM',n:'Breakfast',f:'3 eggs scrambled with a handful of spinach. ½ cup oats cooked in 1 cup milk, topped with 1 tbsp peanut butter and a sliced banana.',k:680,p:35},
-{id:'m2',t:'12:30 PM',n:'Lunch',f:'8 oz chicken breast, 1.5 cups white rice, spinach on the side. Or a burrito bowl.',k:610,p:59},
-{id:'m3',t:'60–90 min before training',n:'Pre-workout',f:'2 pancakes with light syrup and a banana. Quick carbs, light on the stomach.',k:300,p:6},
-{id:'m4',t:'Within 1 hour after',n:'Post-workout',f:'1 scoop whey shaken in 1 cup milk, plus 1 cup Greek yogurt with frozen fruit.',k:430,p:56},
-{id:'m5',t:'8:00 PM',n:'Dinner',f:'6 oz lean ground beef (90/10), 1 large potato (baked or air-fried), sautéed spinach.',k:640,p:52}];
+const MEALS=[['m1','Breakfast'],['m2','Lunch'],['m3','Pre-workout'],['m4','Post-workout'],['m5','Dinner']].map(([id,n])=>({id,n}));
 const done=d=>S.days[d]?.q||[];
 const missedCore=d=>{const q=done(d),t=typeOf(d);return !q.includes('prehab')||(isTrain(t)&&!q.includes('train'))};
 const penalty=d=>d>S.start&&addD(d,-1)>=S.start&&d<=today&&missedCore(addD(d,-1));
@@ -234,23 +233,21 @@ function render(){CY=null;
  const ids=(pen?['pen']:[]).concat(questsFor(t));
  $('#ql').innerHTML=ids.map(id=>{const q=Q[id];const d=id==='train'?W[t].n+': '+W[t].f:q.d;
   return `<li class="q ${dq.includes(id)?'done':''} ${id==='pen'?'pen':''}"><button class="ck" type="button" data-q="${id}" aria-pressed="${dq.includes(id)}" aria-label="${esc(q.n)}">${check}</button><div><div class="qn">${esc(q.n)}</div>${d?`<div class="qd">${esc(d)}</div>`:''}${id==='train'?'<a class="lnk" href="#workout">Open the workout log</a>':''}</div><div class="qx">+${q.x}<small>${SN[q.s]}</small></div></li>`}).join('');
- $('#ql').insertAdjacentHTML('beforeend',`<li class="q mq"><div class="mtl"><div class="qn">Meals eaten</div><div class="qd">+10 XP each · Fuel</div></div><div class="chips">${MEALS.map(m=>`<button class="chip ${dq.includes(m.id)?'on':''}" type="button" data-q="${m.id}" aria-pressed="${dq.includes(m.id)}">${m.n}</button>`).join('')}</div></li>`);
+ $('#ql').insertAdjacentHTML('beforeend',`<li class="q mq"><div class="mtl"><div class="qn">Meals eaten</div><div class="qd">+10 XP each · Fuel</div><a class="lnk" href="#meals">What to eat today</a></div><div class="chips">${MEALS.map(m=>`<button class="chip ${dq.includes(m.id)?'on':''}" type="button" data-q="${m.id}" aria-pressed="${dq.includes(m.id)}">${m.n}</button>`).join('')}</div></li>`);
  const wk=monday(view),wb=S.weeks[wk]||[];
  $('#wkL').textContent='week of '+parse(wk).toLocaleDateString(undefined,{month:'short',day:'numeric'});
  $('#bl').innerHTML=Object.entries(B).map(([id,q])=>`<li class="q ${wb.includes(id)?'done':''}"><button class="ck" type="button" data-b="${id}" aria-pressed="${wb.includes(id)}" aria-label="${esc(q.n)}">${check}</button><div><div class="qn">${esc(q.n)}</div>${q.d?`<div class="qd">${esc(q.d)}</div>`:''}</div><div class="qx">+${q.x}<small>${SN[q.s]} +2</small></div></li>`).join('');
 
  const plan=['PA','PB','LA','LB','AR','REC'],DN=['Day 1','Day 2','Day 3','Day 3 alt','Day 4','Day 5'];
- if(tab===null)tab=Math.max(0,plan.indexOf(typeOf(today)));
  $('#upn').textContent='Coming up: '+[0,1,2,3,4].map(i=>{const d=addD(today,i);return (i?parse(d).toLocaleDateString(undefined,{weekday:'short'}):'Today')+' '+W[typeOf(d)].n}).join(' · ');
- $('#tabs').innerHTML=plan.map((k,i)=>`<button class="btn ${i===tab?'on':''}" type="button" role="tab" aria-selected="${i===tab}" data-t="${i}">${DN[i]} · ${W[k].n}</button>`).join('');
- const w=W[plan[tab]];
- $('#wo').innerHTML=`<div class="wh"><h3>${DN[tab]}: ${w.n}</h3><span class="mut">${w.f}</span></div><div class="wo">${w.ex.map((e,i)=>`<div class="ex ${e[3]||''}"><span class="n">${i+1}</span><span class="nm">${esc(e[0])}${e[3]?`<em class="tag">${e[3]==='add'?'Added':'Swap or caution'}</em>`:''}</span><span class="s">${esc(e[1])}</span>${e[2]?`<span class="t">${e[2]}</span>`:''}<span class="t">${bodyMap(e[0])}</span></div>`).join('')}</div>${isTrain(plan[tab])?'<p class="wu">Warm-up: 5 minutes on the bike, 1 light set of 20 face pulls, then 2 ramp-up sets of your first lift.</p>':''}`;
+ if(FO.p===undefined){FO.p=1;FO['p-'+typeOf(today)]=1}
+ $('#wo').innerHTML=plan.map((k,n)=>{const w=W[k];return fold('p-'+k,`<span>${DN[n]}: ${w.n}<small>${w.f}</small></span>`,`<div class="wo">${w.ex.map((e,i)=>`<div class="ex ${e[3]||''}"><span class="n">${i+1}</span><span class="nm">${esc(e[0])}${e[3]?`<em class="tag">${e[3]==='add'?'Added':'Swap or caution'}</em>`:''}</span><span class="s">${esc(e[1])}</span>${e[2]?`<span class="t">${e[2]}</span>`:''}<span class="t">${bodyMap(e[0])}</span></div>`).join('')}</div>${isTrain(k)?'<p class="wu">Warm-up: 5 minutes on the bike, 1 light set of 20 face pulls, then 2 ramp-up sets of your first lift.</p>':''}`,'in')}).join('');
 
  $('#rl').innerHTML=RANKS.map((r,i)=>`<div class="rk ${i===c.ri?'cur':''} ${i<c.ri?'got':''} ${r.r==='S'?'s':''}"><div class="L">${RN[r.r]}</div><div class="x">${r.x.toLocaleString()} XP</div><p>${esc(trial(r))}</p></div>`).join('');
  $('#mus').innerHTML=HOME.map(([n,ds2,ms])=>`<h3>${n} day</h3>${ms.map(m=>`<div class="mr"><b>${MN[m]}</b><span>${[...new Set(ds2.flatMap(d=>trains(d,m).map(e=>e[0])))].map(esc).join(', ')}</span></div>`).join('')}`).join('');
  const mx=VOL[0][1];
  $('#vol').innerHTML=VOL.map(([n,v])=>`<div style="display:grid;grid-template-columns:7.5em minmax(0,1fr) 2em;gap:8px;align-items:center;margin:6px 0"><span style="font-size:14px">${n}</span><div class="bar" style="margin:0"><i style="width:${v/mx*100}%"></i></div><b style="font-size:14px;text-align:end">${v}</b></div>`).join('');
- $('#meals').innerHTML=MEALS.map(m=>`<div class="meal"><div class="mt">${m.t}</div><h3>${m.n}</h3><p>${m.f}</p><div class="mk"><b>${m.p} g</b> protein · ${m.k} cal</div></div>`).join('')+`<div class="meal tot"><div class="mt">Daily total</div><h3>About ${(Math.round(MEALS.reduce((a,m)=>a+m.k,0)/50)*50).toLocaleString()} cal</h3><p>Plus a little cooking oil gets you to about 2,700${P&&!P.own?' (scale it to your target above)':''}.</p><div class="mk"><b>${MEALS.reduce((a,m)=>a+m.p,0)} g</b> protein</div></div>`;
+ renderMeals();
  $('#pre').innerHTML=PRE.map((e,i)=>`<div class="ex"><span class="n">${i+1}</span><span class="nm">${e[0]}</span><span class="s">${e[1]}</span><span class="t">${e[2]}</span></div>`).join('');
  renderLog();renderHist();
 }
@@ -330,7 +327,6 @@ function applyPlayer(){
  set('nk',n.k.toLocaleString());set('np',n.p+' g');set('nf',n.f+' g');set('nc',n.c+' g');set('nw',n.w+' L');
  set('nk2',n.k2.toLocaleString());set('nk2l',P&&!P.own?(P.goal==='fat'?'calories once you reach your goal weight':'calories from week 7 if gains stall'):'calories from week 7 (lean gain)');
  Q.protein.n=nut()?n.p+' g protein':'Hit your protein target';Q.water.n=nut()?n.w+' L water':'Hit your water target';
- const ms=document.getElementById('mscale');if(ms){ms.hidden=!P||P.own||!nut();if(!ms.hidden)ms.textContent=`This sample day was built for 2,700 calories. Your target is ${n.k.toLocaleString()}, so make each portion about ${Math.round(n.k/2700*100)}% of what's listed.`}
  {const t=!!(P&&P.teen);$('#kid').hidden=!t;$('#grown').hidden=t;Q.protein.n=t?'Protein with every meal':Q.protein.n;B.photo.n=t?'Weekly progress check':'Sunday weigh-in + progress photo';B.photo.d=t?'Look back at your logged lifts':'Kept in your own photos, not in the app'}
  const pn=document.getElementById('pname');if(pn)pn.textContent=P&&P.name?P.name:'';
  const eb=document.getElementById('editMe');if(eb)eb.hidden=!P;
@@ -748,18 +744,17 @@ $('#reopen').onclick=()=>{const s=LOGS[view];if(s){s.done=false;$('#logMsg').tex
 function save(){CY=null;S.u=Date.now();put('il1',S);render()}
 
 document.addEventListener('click',e=>{
- const q=e.target.closest('[data-q]'),b=e.target.closest('[data-b]'),t=e.target.closest('[data-t]');
+ const q=e.target.closest('[data-q]'),b=e.target.closest('[data-b]');
  if(q){const id=q.dataset.q;const d=S.days[view]||{t:typeOf(view),q:[]};const a=[...d.q];const i=a.indexOf(id);i<0?a.push(id):a.splice(i,1);S.days[view]={t:d.t,q:a};save()}
  if(b){const id=b.dataset.b,w=monday(view);const a=[...(S.weeks[w]||[])];const i=a.indexOf(id);i<0?a.push(id):a.splice(i,1);S.weeks[w]=a;save()}
- if(t){tab=+t.dataset.t;render()}
 });
 $('#prev').onclick=()=>{view=addD(view,-1);render()};
 $('#nxt').onclick=()=>{if(view<today){view=addD(view,1);render()}};
 
-const VIEWS=['today','workout','history','plan'];
+const VIEWS=['today','workout','meals','history','plan'];
 function go(v,push=true){if(!VIEWS.includes(v))v='today';for(const x of VIEWS){document.getElementById('v-'+x).hidden=x!==v;const b=document.getElementById('t-'+x);b.classList.toggle('on',x===v);if(x===v)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}if(push&&location.hash!=='#'+v){try{history.replaceState(null,'','#'+v)}catch(e){}}if(v==='workout')toCur();else $('main').scrollTop=0}
-for(const x of VIEWS)document.getElementById('t-'+x).onclick=()=>{if(view!==today&&(x==='workout'||x==='today')){view=today;render()}go(x)};
-window.addEventListener('hashchange',()=>go(location.hash.slice(1),false));
+for(const x of VIEWS)document.getElementById('t-'+x).onclick=()=>{if(view!==today&&(x==='workout'||x==='today'||x==='meals')){view=today;render()}go(x)};
+window.addEventListener('hashchange',()=>{if(location.hash==='#meals'&&view!==today){view=today;render()}go(location.hash.slice(1),false)});
 /* ---- New player interview ---- */
 let OB=null;
 function obOpen(){OB={st:0,d:{name:'',ft:'',inch:'',wt:'',exp:'mid',goal:'muscle',lifts:{},ch:Object.assign({},CH)}};
@@ -797,6 +792,96 @@ $('#obNext').onclick=()=>{if(!obRead())return;if(OB.st===4)obDone();else{OB.st++
 $('#obBack').onclick=()=>{obRead();if(OB.st>0){OB.st--;obDraw()}};
 $('#obB').addEventListener('click',e=>{const b=e.target.closest('[data-ck]');if(!b)return;const k=b.dataset.ck;let v=b.dataset.cv;if(k==='skin')v=+v;OB.d.ch[k]=v;obDraw()});
 
+/* ---- Meals: foods with [name, calories, protein, how to write an amount, weekly buying line] per unit ---- */
+const frac=x=>{const w=Math.floor(x+.01),f={0:'',25:'¼',5:'½',75:'¾'}[String(Math.round((x-w)*4)/4).slice(2)]||'';return(w||!f?w:'')+f},up=Math.ceil,cups=(x,n)=>frac(x)+(x>1?' cups ':' cup ')+n,lbs=x=>frac(up(x*2-.1)/2)+' lb';
+const FOOD={
+eggs:[1,72,6.3,x=>x+' eggs',w=>`Eggs: ${w}`],
+butter:[1,34,0,x=>x+' tsp butter',()=>'Butter: 1 pack'],
+spinach:[1,7,.9,x=>x>1?x+' handfuls of spinach':'a handful of spinach',w=>`Spinach: ${up(w/10)} bag${w>10?'s':''} (10 oz), or frozen`],
+oats:[.25,300,10,x=>cups(x,'oats, dry'),w=>`Oats: ${frac(w)} cups, 1 canister`],
+milk:[.25,122,8,x=>cups(x,'milk'),w=>`Milk: ${w>18?up(w/16)+' gallons':w>8?'1 gallon':'half a gallon'}`],
+pb:[1,95,3.5,x=>x+' tbsp peanut butter',()=>'Peanut butter: 1 jar'],
+banana:[1,105,1.3,x=>x>1?x+' bananas':'1 banana',w=>`Bananas: ${w}`],
+bread:[1,80,3,x=>x+' slices of bread, toasted',w=>`Bread: ${up(w/20)>1?up(w/20)+' loaves':'1 loaf'}`],
+yogurt:[.25,130,23,x=>cups(x,'plain Greek yogurt'),w=>`Plain Greek yogurt: ${up(w/4)} tub${w>4?'s':''} (32 oz)`],
+fruit:[.25,80,1,x=>cups(x,'frozen fruit'),w=>`Frozen fruit: ${up(w/3.5)} bag${w>3.5?'s':''} (1 lb)`],
+honey:[1,64,0,x=>x+' tbsp honey',()=>'Honey: 1 bottle'],
+syrup:[1,52,0,x=>x+' tbsp syrup',()=>'Pancake syrup: 1 bottle'],
+pancake:[1,90,2.5,x=>x>1?x+' medium pancakes':'1 medium pancake',w=>`Pancake mix, or frozen pancakes: ${w} pancakes`],
+chicken:[1,47,8.8,x=>x+' oz cooked chicken breast',w=>`Chicken breast: about ${lbs(w*4/3/16)} raw`],
+rice:[.25,205,4.3,x=>cups(x,'cooked white rice'),w=>`White rice: about ${lbs(w*.145)} dry`],
+tuna:[1,110,25,x=>x>1?x+' cans of tuna':'1 can of tuna',w=>`Canned tuna: ${w} cans (5 oz)`],
+beef:[1,61,7.4,x=>x+' oz cooked lean ground beef',w=>`Lean ground beef (90/10): about ${lbs(w*4/3/16)} raw`],
+potato:[.5,280,7.5,x=>x>1?frac(x)+' large potatoes':frac(x)+' large potato',w=>`Large potatoes: ${up(w)}`],
+whey:[1,120,24,x=>x>1?x+' scoops of whey':'1 scoop of whey',w=>`Whey: ${w} scoops`]};
+const EAT=[
+{id:'m1',o:[
+ {n:'Eggs and peanut butter oats',m:10,i:{eggs:3,butter:1,spinach:1,oats:.5,milk:1,pb:1,banana:1},s:['Microwave the oats and milk in a big bowl for 2 minutes. Stir halfway.','Melt the butter in a pan on medium. Cook the spinach for 1 minute until it wilts.','Pour in the beaten eggs and stir slowly until just set, about 2 minutes.','Top the oats with peanut butter and sliced banana.']},
+ {n:'Eggs on toast and a yogurt bowl',m:8,i:{eggs:3,butter:1,bread:2,yogurt:1,fruit:.5,honey:1},s:['Thaw the fruit in the microwave for 45 seconds.','Fry or scramble the eggs in the butter while the bread toasts.','Mix the yogurt, fruit and honey in a bowl.']},
+ {n:'Pancakes and eggs',m:12,i:{pancake:3,eggs:3,butter:1,syrup:1,milk:1},s:['Mix the batter and cook the pancakes on medium. Flip when the top bubbles.','Scramble the eggs in the butter in the same pan.','Have the milk on the side.']}]},
+{id:'m2',o:[
+ {n:'Chicken and rice bowl',m:25,i:{chicken:6,rice:1.5,spinach:1},s:['Start the rice first: 1 part rice, 2 parts water, covered on low for 18 minutes.','Season the chicken with salt, pepper, garlic powder and paprika.','Air-fry at 380°F for 14 to 18 minutes, or pan-cook 6 to 7 minutes a side, until the middle reads 165°F.','Rest it 5 minutes, slice it, and stir the spinach into the hot rice.']},
+ {n:'Tuna rice bowl',day:1,m:5,i:{tuna:2,rice:1.5,yogurt:.25,spinach:1},s:['Use light tuna, and have this 2 or 3 days a week at most because of the mercury.','Drain the tuna. Mix it with the yogurt, salt, pepper and a squeeze of lemon or hot sauce.','Reheat cooked rice until it steams.','Stir in the spinach and put the tuna on top.']},
+ {n:'Burrito bowl, eating out',day:1,out:1,k:745,p:75,s:['Order double chicken, white rice, black beans, fajita veggies and salsa.','Skip the sour cream and chips, and go light on cheese.']}]},
+{id:'m3',o:[
+ {n:'Pancakes and a banana',m:8,i:{pancake:2,syrup:1,banana:1},s:['Cook 2 pancakes, or toast frozen ones.','Add the syrup and eat the banana with it. Keep it light so your stomach feels fine.']},
+ {n:'Honey toast and a banana',m:3,i:{bread:2,honey:1,banana:1},s:['Toast the bread and spread the honey.','Slice the banana on top.']},
+ {n:'Banana oats',m:4,i:{oats:.5,banana:1,honey:1},s:['Microwave the oats with 1 cup of water for 2 minutes.','Mash in the banana and honey.']}]},
+{id:'m4',o:[
+ {n:'Whey shake and yogurt with fruit',m:3,i:{whey:1,milk:1,yogurt:1,fruit:.5},s:['Shake the whey with the milk.','Stir the fruit into the yogurt. Leave the fruit in the fridge from the morning so it thaws.']},
+ {n:'Banana smoothie',m:4,i:{whey:1,milk:1,banana:1,yogurt:.5,fruit:.25},s:['Put everything in a blender with a few ice cubes.','Blend for 40 seconds.']}]},
+{id:'m5',o:[
+ {n:'Ground beef, potato and spinach',m:25,i:{beef:6,potato:1,spinach:2},s:['Cut the potato into chunks, season it, and air-fry at 400°F for 20 minutes. Or microwave it whole for 8 minutes with fork holes.','Brown the beef on medium-high for 7 to 8 minutes, breaking it up, until no pink is left (160°F). Drain it.','Cook the spinach in the same pan for 1 minute with garlic powder and salt.']},
+ {n:'Beef and rice bowl',m:15,i:{beef:6,rice:1.25,spinach:1},s:['Brown the beef for 7 to 8 minutes until no pink is left (160°F). Drain it.','Add garlic powder, soy sauce and a little honey if you like.','Serve on hot rice with the spinach stirred in.']},
+ {n:'Chicken and mashed potato',m:25,i:{chicken:6,potato:1,butter:1,milk:.25,spinach:1},s:['Boil the potato in chunks for 15 minutes, then mash it with the butter and milk.','Cook the chicken until the middle reads 165°F.','Wilt the spinach in the chicken pan.']},
+ {n:'Grilled chicken plate, eating out',day:1,out:1,k:600,p:43,s:['Order grilled chicken, half rice and half vegetables.','Skip anything breaded, fried or in sweet sauce.']}]}];
+const HM=/^([01]\d|2[0-3]):(00|30)$/;
+function eClean(o){const r={tr:'17:00',pick:{},out:{},got:[]};if(!isO(o))return r;if(typeof o.tr==='string'&&HM.test(o.tr))r.tr=o.tr;
+ for(const m of EAT){const a=isO(o.pick)?o.pick[m.id]:0,b=isO(o.out)?o.out[m.id]:null;if(Number.isInteger(a)&&m.o[a]&&!m.o[a].day)r.pick[m.id]=a;if(Array.isArray(b)&&DAY.test(b[0])&&Number.isInteger(b[1])&&m.o[b[1]]&&m.o[b[1]].day)r.out[m.id]=[b[0],b[1]]}
+ if(Array.isArray(o.got))r.got=Object.keys(FOOD).filter(k=>o.got.includes(k));return r}
+let ES=eClean(null);try{ES=eClean(JSON.parse(localStorage.getItem('il1eat')||'null'))}catch(e){}
+const eSave=()=>{put('il1eat',ES);renderMeals()},FO={},clock=m=>{m=(m+1440)%1440;const h=Math.floor(m/60);return(h%12||12)+':'+pad(m%60)+(h<12?' AM':' PM')};
+/* meal times in minutes, built around the time you train (about an hour in the gym) */
+function eatTimes(){const[h,m]=ES.tr.split(':').map(Number),T=h*60+m;
+ if(T<600)return{m3:T-45,m4:T+75,m1:T+165,m2:T+165<660?750:T+345,m5:1140};
+ if(T<840)return{m1:Math.min(480,T-195),m3:T-75,m4:T+75,m2:T+195,m5:1200};
+ return{m1:480,m2:Math.min(750,T-195),m3:T-75,m4:T+75,m5:Math.max(1200,T+150)}}
+/* 'day' meals count for one day only; the others stay picked and fill the shopping list */
+const pickOf=m=>{const d=ES.out[m.id];return d&&d[0]===today?d[1]:ES.pick[m.id]||0};
+const size=(i,f)=>{const r={};for(const k in i){const u=FOOD[k][0];r[k]=Math.max(u,Math.round(i[k]*f/u)*u)}return r};
+const macro=(o,f)=>{if(o.out)return[o.k,o.p];const s=size(o.i,f);let a=0,b=0;for(const k in s){a+=s[k]*FOOD[k][1];b+=s[k]*FOOD[k][2]}return[Math.round(a/10)*10,Math.round(b)]};
+/* the lean-gain step starts in week 7 for a plan of your own */
+function eatTarget(){const n=nut();if(!n)return null;return P.own&&today>=addD(S.start,42)?n.k2:n.k}
+function eatScale(k){if(!k)return 1;const sum=f=>EAT.reduce((a,m)=>a+macro(m.o[ES.pick[m.id]||0],f)[0],0);if(Math.abs(sum(1)-k)<=100)return 1;
+ let b=1,d=1e9;for(let f=.5;f<=2;f+=.02){const x=Math.abs(sum(f)-k);if(x<d){d=x;b=f}}return b}
+const fold=(id,sum,body,cls)=>`<details class="acc ${cls||''}" data-fo="${id}"${FO[id]?' open':''}><summary>${sum}</summary>${body}</details>`;
+function renderMeals(){
+ const teen=!!(P&&P.teen),t=typeOf(today),train=isTrain(t),dq=done(today),T=eatTimes(),target=eatTarget(),f=eatScale(target),list=[...EAT].sort((a,b)=>T[a.id]-T[b.id]);
+ const nm=m=>({m1:'Breakfast',m2:'Lunch',m3:train?'Before training':'Snack',m4:train?'After training':'Second snack',m5:'Dinner'})[m.id];
+ const now=new Date(),mins=now.getHours()*60+now.getMinutes(),left=list.filter(m=>!dq.includes(m.id)),next=left.find(m=>T[m.id]>=mins-60)||left[0];
+ if(next&&FO.m===undefined){FO.m=1;FO['e-'+next.id]=1}
+ $('#mlN').textContent=next?`Next: ${nm(next).toLowerCase()} at ${clock(T[next.id])}`:'All five meals eaten today.';
+ let K=0,G=0;const cards=list.map(m=>{const i=pickOf(m),o=m.o[i],[k,p]=macro(o,f),e=dq.includes(m.id);K+=k;G+=p;
+  const amt=o.out?'':`<ul>${Object.entries(size(o.i,f)).map(([x,a])=>`<li>${teen?esc(FOOD[x][3](FOOD[x][0]).replace(/^[\d¼½¾]+ (cups? |oz |tbsp |tsp )?|^a /,'')):esc(FOOD[x][3](a))}</li>`).join('')}</ul>`;
+  return`<div class="mlr${e?' done':''}"><button class="ck" type="button" data-q="${m.id}" aria-pressed="${e}" aria-label="${nm(m)} eaten">${check}</button>${fold('e-'+m.id,`<span><small>${clock(T[m.id])} · ${nm(m)}</small>${o.n}</span>`,
+   `${teen?'':`<p class="mk"><b>${p} g</b> protein · ${k} calories</p>`}${amt?`<h4>What you need</h4>${amt}`:''}<h4>${o.out?'What to order':`How to make it <small>about ${o.m} min</small>`}</h4><ol>${o.s.map(x=>`<li>${x}</li>`).join('')}</ol><h4>Have something else</h4><div class="chips">${m.o.map((x,j)=>`<button type="button" class="chip${j===i?' on':''}" data-mp="${m.id}-${j}" aria-pressed="${j===i}">${x.n}</button>`).join('')}</div>`,'in')}</div>`}).join('');
+ $('#mealL').innerHTML=cards;
+ $('#mlT').hidden=teen;$('#mlT').innerHTML=`<b>${K.toLocaleString()}</b> calories and <b>${G} g</b> protein from these meals${target?`. Your target is ${target.toLocaleString()}`:''}.`;
+ $('#mlW').textContent=!P||!P.own||!nut()?'':today<addD(S.start,42)?`From ${short(addD(S.start,42))} your target goes up to ${nut().k2.toLocaleString()} calories, and these amounts go up with it.`:'';
+ if(document.activeElement!==$('#mlTr'))$('#mlTr').value=ES.tr;
+ const sum={};for(const m of EAT){const s=size(m.o[ES.pick[m.id]||0].i,f);for(const k in s)sum[k]=(sum[k]||0)+s[k]*7}
+ for(const m of EAT){const o=m.o[pickOf(m)];if(o.day&&o.i&&o.i.tuna)sum.tuna=size(o.i,f).tuna}
+ $('#shop').innerHTML=Object.keys(FOOD).filter(k=>sum[k]).map(k=>{const g=ES.got.includes(k),l=FOOD[k][4](sum[k]),x=l.split(': ');return`<li class="q${g?' done':''}"><button class="ck" type="button" data-got="${k}" aria-pressed="${g}" aria-label="${esc(x[0])} bought">${check}</button><div class="qn">${esc(x[0])}${teen?'':`<span class="qd">${esc(x[1])}</span>`}</div></li>`}).join('');
+}
+$('#mlTr').innerHTML=Array.from({length:33},(_,i)=>{const m=300+i*30;return`<option value="${pad(Math.floor(m/60))}:${pad(m%60)}">${clock(m)}</option>`}).join('');
+$('#mlTr').onchange=e=>{if(HM.test(e.target.value)){ES.tr=e.target.value;eSave()}};
+$('#shopX').onclick=()=>{ES.got=[];eSave()};
+$('#v-meals').addEventListener('click',e=>{const a=e.target.closest('[data-mp]'),g=e.target.closest('[data-got]');
+ if(a){const[id,j]=a.dataset.mp.split('-'),m=EAT.find(x=>x.id===id);if(!m||!m.o[+j])return;if(m.o[+j].day)ES.out[id]=[today,+j];else{delete ES.out[id];ES.pick[id]=+j}eSave()}
+ if(g){const k=g.dataset.got,i=ES.got.indexOf(k);i<0?ES.got.push(k):ES.got.splice(i,1);eSave()}});
+/* folds that are drawn again keep the state you left them in */
+document.addEventListener('toggle',e=>{const k=e.target.dataset&&e.target.dataset.fo;if(k)FO[k]=e.target.open?1:0},true);
+
 /* today's workout may have been opened before the plan changed: add what is new, drop moved exercises nobody touched */
 {const L=LOGS[today];if(L&&!L.done&&L.pv!==4&&W[L.t]&&L.ex){const fr=newSession(today,L.t).ex,has=n=>L.ex.some(e=>base(e.n)===base(n)),moved=/^(Face pull, rope \(warm-up\)|Cable lateral raise|Dumbbell shrug|Back extension)$/;
  L.ex=L.ex.filter(e=>!moved.test(e.n)||fr.some(f=>f.n===e.n)||e.sets.some(x=>filled(x)||x[2]));for(const e of L.ex)if(e.n==='Assisted pull-up'&&!e.sets.some(x=>filled(x)||x[2]))e.n='Pull-up';
@@ -807,10 +892,8 @@ applyPlayer();render();
 {const h=location.hash.slice(1);go(VIEWS.includes(h)?h:(isTrain(typeOf(today))&&!(LOGS[today]&&LOGS[today].done)?'workout':'today'),false)}
 
 /* ---- Backup and restore: a file the player keeps, nothing is sent anywhere ---- */
-const DAY={test:v=>typeof v==='string'&&/^\d{4}-\d\d-\d\d$/.test(v)&&ds(parse(v))===v},known=t=>typeof t==='string'&&Object.hasOwn(W,t);
 const str=(v,n)=>(v===null||v===undefined?'':String(v)).slice(0,n);
 const num=(v,lo,hi,d)=>typeof v==='number'&&isFinite(v)?Math.min(hi,Math.max(lo,v)):d;
-const isO=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
 const smap=(o,n,len)=>{const r={};if(isO(o))for(const k of Object.keys(o).slice(0,n))if(typeof o[k]==='string')r[str(k,90)]=str(o[k],len);return r};
 function cleanCh(c){const o=Object.assign({},CH0),ok=(l,v)=>l.some(x=>x[0]===v);if(!isO(c))return o;
  if(ok(HAIRS,c.hair))o.hair=c.hair;if(ok(HCOL,c.hc))o.hc=c.hc;if(SKINS[c.skin]&&Number.isInteger(c.skin))o.skin=c.skin;
@@ -830,12 +913,12 @@ function cleanBackup(b){
  if(isO(m)){p={name:str(m.name,20),ft:str(m.ft,3),inch:str(m.inch,4),wt:str(m.wt,6),exp:['new','mid','pro'].includes(m.exp)?m.exp:'mid',goal:['muscle','recomp','fat'].includes(m.goal)?m.goal:'muscle',teen:m.teen===true,lifts:{},ch:cleanCh(m.ch),u:Date.now()};
   if(isO(m.lifts))for(const[k]of KEYL){const x=num(+m.lifts[k],1,2000,0);if(x)p.lifts[k]=Math.round(x)}
   if(m.own===true){p.own=true;p.tg=smap(m.tg,120,90);p.tr=smap(m.tr,10,300);if(isO(m.n)&&['k','p','f','c','w','k2'].every(k=>typeof m.n[k]==='number'&&isFinite(m.n[k])))p.n={k:m.n.k,p:m.n.p,f:m.n.f,c:m.n.c,w:m.n.w,k2:m.n.k2}}}
- return{s,l,p,kills:Math.round(num(b.kills,0,1e7,0)),best:Math.round(num(b.best,0,1e7,0)),score:Math.round(num(b.score,0,1e9,num(b.best,0,1e7,0))),quiz:isO(b.quiz)?qClean(b.quiz):null}}
+ return{s,l,p,kills:Math.round(num(b.kills,0,1e7,0)),best:Math.round(num(b.best,0,1e7,0)),score:Math.round(num(b.score,0,1e9,num(b.best,0,1e7,0))),quiz:isO(b.quiz)?qClean(b.quiz):null,eat:isO(b.eat)?eClean(b.eat):null}}
 const lastBk=()=>{try{return localStorage.getItem('il1bk')||''}catch(e){return''}};
 function bkLine(){const l=lastBk();$('#bkL').textContent=l?'Last backup: '+nice(l)+'.':'No backup yet.'}
 function bkNudge(){const l=lastBk(),n=Object.values(LOGS).filter(x=>x&&x.done).length;return n>=5&&(!l||l<addD(today,-14))?' It has been a while since your last backup. You can make one in the History tab.':''}
 async function backUp(){
- const t=JSON.stringify({kind:'gym-backup',v:1,saved:today,state:S,logs:LOGS,player:P,kills:GK,best:G.best,score:G.sc,quiz:QS}),name='mortal-to-myth-backup-'+today;
+ const t=JSON.stringify({kind:'gym-backup',v:1,saved:today,state:S,logs:LOGS,player:P,kills:GK,best:G.best,score:G.sc,quiz:QS,eat:ES}),name='mortal-to-myth-backup-'+today;
  const say=m=>{$('#bkM').textContent=m},ok=()=>{put('il1bk',today);bkLine();say('Backup made. Keep the file somewhere safe, like iCloud Drive.')};
  let f=null;for(const[x,m]of[['.json','application/json'],['.txt','text/plain']]){try{const c=new File([t],name+x,{type:m});if(navigator.canShare&&navigator.canShare({files:[c]})){f=c;break}}catch(e){}}
  if(f&&TOUCH){try{await navigator.share({files:[f]});ok();return}catch(e){if(e&&e.name==='AbortError'){say('Backup cancelled.');return}}}
@@ -846,7 +929,7 @@ async function restore(file){
  if(has&&!confirm('Replace everything saved on this phone with this backup?'))return;
  const old=['il1','il1logs','il1me'].map(k=>[k,localStorage.getItem(k)]);
  if(!(put('il1',r.s)&&put('il1logs',r.l)&&(r.p?put('il1me',r.p):(localStorage.removeItem('il1me'),true)))){for(const[k,v]of old)try{v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}$('#bkM').textContent='The backup did not fit on this phone. Nothing was changed.';return}
- put('il1kills',String(r.kills));put('il1best',String(r.best));put('il1score',String(r.score));if(r.quiz)put('il1quiz',r.quiz);put('il1msg','Backup restored.');
+ put('il1kills',String(r.kills));put('il1best',String(r.best));put('il1score',String(r.score));if(r.quiz)put('il1quiz',r.quiz);if(r.eat)put('il1eat',r.eat);put('il1msg','Backup restored.');
  history.replaceState(null,'','#history');location.reload()}
 const TOUCH=matchMedia('(pointer: coarse)').matches;
 $('#bkUp').onclick=backUp;$('#bkIn').onclick=()=>$('#bkF').click();
@@ -894,25 +977,25 @@ function qShow(){const b=$('#qzB'),f=$('#qzF');let h='',t='',q;
   const a={};let miss=0;for(const[k]of QA)a[k]=[0,0];for(const i in QS.a){const x=QS.a[i],r=a[area(i)];if(!r)continue;r[1]++;if(x[2])r[0]++;else miss++}
   const tried=Object.keys(QS.a).length,e=QS.ex;
   h=`<h2>RCAL practice</h2><p class="mut">${QB.length} original questions, weighted like the exam areas.</p>
-  <button type="button" class="btn big" data-q="quick">Quick questions</button>
-  <button type="button" class="btn qw" data-q="exam">${e?`Continue exam <small>${e.c.filter(c=>c>=0).length} of ${e.q.length} answered · ${mmss(QMIN-e.t)} left</small>`:'Full practice exam <small>75 questions · 90 minutes</small>'}</button>
-  ${e?'<button type="button" class="btn sm" data-q="drop">Throw away this exam</button>':''}
+  <button type="button" class="btn big" data-go="quick">Quick questions</button>
+  <button type="button" class="btn qw" data-go="exam">${e?`Continue exam <small>${e.c.filter(c=>c>=0).length} of ${e.q.length} answered · ${mmss(QMIN-e.t)} left</small>`:'Full practice exam <small>75 questions · 90 minutes</small>'}</button>
+  ${e?'<button type="button" class="btn sm" data-go="drop">Throw away this exam</button>':''}
   <h3>Your last answers by area</h3><p class="mut">${tried?`${tried} of ${QB.length} questions tried.${miss?` ${plural(miss,'missed question')} will come back.`:''}`:'Nothing answered yet.'}</p>${qBars(a)}
   ${QS.h.length?`<h3>Finished exams</h3>${QS.h.map((x,i)=>`<button type="button" class="btn qw" data-h="${i}">${x.ok} of ${x.n} right (${pct(x.ok,x.n)}%) <small>${nice(x.d)} · ${mmss(x.t)}</small></button>`).reverse().join('')}`:''}
   <p class="mut qn">These are practice questions written by Claude for study. They are not real exam questions and are not connected to NAB, and a score here does not predict an exam result. On the job, follow your state's rules.</p>
-  <button type="button" class="btn sm" data-q="game">Play Monster Slash instead</button>`;f.innerHTML=''}
+  <button type="button" class="btn sm" data-go="game">Play Monster Slash instead</button>`;f.innerHTML=''}
  else if(QZ.v==='quick'){const c=QZ.cur;q=QM.get(c.id);const done=c.c>=0;t='Quick questions';
   h=`<p class="qk">${esc(aName(c.id))}${QS.a[c.id]&&!done?' · seen before':''}</p><h2 class="qq" id="qq">${esc(q.q)}</h2>${opts(q,c.o,c.c,done)}${done?`<div class="qy ${c.c===0?'ok':'no'}" role="status"><b>${c.c===0?'Right.':'Not quite.'}</b> ${esc(q.w)}</div>`:''}`;
-  f.innerHTML=`<button type="button" class="btn" data-q="home">Menu</button><button type="button" class="btn gp" data-q="next"${done?'':' disabled'}>Next question</button>`}
+  f.innerHTML=`<button type="button" class="btn" data-go="home">Menu</button><button type="button" class="btn gp" data-go="next"${done?'':' disabled'}>Next question</button>`}
  else if(QZ.v==='exam'){const e=QS.ex;q=QM.get(e.q[e.p]);t=`Question ${e.p+1} of ${e.q.length}`;
-  h=`<p class="qk"><span>${e.c.filter(c=>c>=0).length} answered</span><button type="button" class="ql" data-q="end">Finish exam</button></p><h2 class="qq" id="qq">${esc(q.q)}</h2>${opts(q,[...e.o[e.p]],e.c[e.p],false)}`;
-  f.innerHTML=`<button type="button" class="btn" data-q="prev"${e.p?'':' disabled'}>Previous</button><button type="button" class="btn gp" data-q="fwd">${e.p<e.q.length-1?'Next':'Review and finish'}</button>`}
+  h=`<p class="qk"><span>${e.c.filter(c=>c>=0).length} answered</span><button type="button" class="ql" data-go="end">Finish exam</button></p><h2 class="qq" id="qq">${esc(q.q)}</h2>${opts(q,[...e.o[e.p]],e.c[e.p],false)}`;
+  f.innerHTML=`<button type="button" class="btn" data-go="prev"${e.p?'':' disabled'}>Previous</button><button type="button" class="btn gp" data-go="fwd">${e.p<e.q.length-1?'Next':'Review and finish'}</button>`}
  else if(QZ.v==='end'){const e=QS.ex,n=e.c.filter(c=>c<0).length;t='Finish exam';
   h=`<h2>Finish the exam?</h2><p>${n?`${plural(n,'question')} still ${n===1?'has':'have'} no answer. Blank answers count as wrong.`:'Every question has an answer.'} You have ${mmss(QMIN-e.t)} left.</p><div class="qg">${e.q.map((_,i)=>`<button type="button" data-p="${i}" class="${e.c[i]>=0?'on':''}" aria-label="Question ${i+1}, ${e.c[i]>=0?'answered':'blank'}">${i+1}</button>`).join('')}</div>`;
-  f.innerHTML=`<button type="button" class="btn" data-q="exam">Keep going</button><button type="button" class="btn gp" data-q="score">Finish and score</button>`}
+  f.innerHTML=`<button type="button" class="btn" data-go="exam">Keep going</button><button type="button" class="btn gp" data-go="score">Finish and score</button>`}
  else{const x=QS.h[QZ.h];t='Exam result';
   h=`<h2>${x.ok} of ${x.n} right</h2><p class="mut">${pct(x.ok,x.n)}% · ${nice(x.d)} · ${mmss(x.t)} used</p>${qBars(x.a)}${x.m.length?`<h3>Missed questions</h3>${x.m.map(([i,c])=>{const m=QM.get(i);return m?`<div class="qm"><p class="qk">${esc(aName(i))}</p><b>${esc(m.q)}</b><p class="no">${c>0?'You chose: '+esc(m.o[c]):'Left blank'}</p><p class="ok">Correct: ${esc(m.o[0])}</p><p class="mut">${esc(m.w)}</p></div>`:''}).join('')}`:'<p>No misses.</p>'}`;
-  f.innerHTML='<button type="button" class="btn gp" data-q="home">Menu</button>'}
+  f.innerHTML='<button type="button" class="btn gp" data-go="home">Menu</button>'}
  b.innerHTML=h;$('#qzT').textContent=t;f.hidden=!f.innerHTML;qHead()}
 function qHead(){const o=qOver(),e=QS.ex,r=$('#qzR');$('#qzO').hidden=!o;
  r.textContent=QZ.r&&!o?'Rest '+mmss(Math.max(0,Math.ceil((restEnd-Date.now())/1000))):'';
@@ -929,8 +1012,8 @@ $('#qz').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||
   return}
  if(d.p!==undefined){x.p=+d.p;qGo('exam');return}
  if(d.h!==undefined){QZ.h=+d.h;qGo('res');return}
- switch(d.q){
-  case'quick':case'home':case'end':qGo(d.q);break;
+ switch(d.go){
+  case'quick':case'home':case'end':qGo(d.go);break;
   case'next':qPick();qGo('quick');break;
   case'exam':if(!x)qNew();QZ.last=Date.now();qGo('exam');break;
   case'prev':if(x.p)x.p--;qSave();qGo('exam');break;

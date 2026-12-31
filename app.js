@@ -949,14 +949,16 @@ try{const m=localStorage.getItem('il1msg');if(m){$('#bkM').textContent=m;localSt
 const QA=[['care','Quality of care',25],['life','Quality of life',25],['setting','Care setting',10],['money','Financial',5],['risk','Risk',5],['reg','Regulatory',5]];
 const QB=Array.isArray(window.QUIZ)&&window.QUIZ.length?window.QUIZ:null,QM=new Map((QB||[]).map(q=>[q.id,q])),QMIN=90*60;
 const QID=/^(care|life|setting|money|risk|reg)\d{1,3}$/,area=id=>id.replace(/\d+$/,''),aName=id=>(QA.find(a=>a[0]===area(id))||['',''])[1];
-/* a: id -> [tries, right, last one right, counter]; ex: the open exam; h: finished exams */
-function qClean(o){const r={v:1,n:0,a:{},ex:null,h:[]};if(!isO(o))return r;const N=(x,a,b)=>Math.round(num(x,a,b,a)),okid=i=>typeof i==='string'&&QID.test(i)&&(!QB||QM.has(i));
+const qSets=QB?[...new Set(QB.map(q=>q.s||1))].sort():[],setOf=e=>(QM.get(e.q[0])||{}).s||1;
+/* pk: exams left open in the other sets. a: id -> [tries, right, last one right, counter]; ex: the open exam; h: finished exams */
+function qClean(o){const r={v:1,n:0,a:{},ex:null,pk:[],h:[]};if(!isO(o))return r;const N=(x,a,b)=>Math.round(num(x,a,b,a)),okid=i=>typeof i==='string'&&QID.test(i)&&(!QB||QM.has(i));
  r.n=N(o.n,0,1e7);
  if(isO(o.a))for(const i of Object.keys(o.a).slice(0,2000)){const x=o.a[i];if(okid(i)&&Array.isArray(x))r.a[i]=[N(x[0],0,1e6),N(x[1],0,1e6),x[2]?1:0,N(x[3],0,1e7)]}
- const e=o.ex;if(isO(e)&&Array.isArray(e.q)&&e.q.length>0&&e.q.length<=200&&e.q.every(okid)&&Array.isArray(e.o)&&Array.isArray(e.c)&&e.o.length===e.q.length&&e.c.length===e.q.length&&e.o.every(s=>typeof s==='string'&&[...s].sort().join('')==='0123'))
-  r.ex={q:[...e.q],o:[...e.o],c:e.c.map(c=>[0,1,2,3].includes(c)?c:-1),p:N(e.p,0,e.q.length-1),t:N(e.t,0,QMIN)};
+ const ex1=e=>isO(e)&&Array.isArray(e.q)&&e.q.length>0&&e.q.length<=200&&e.q.every(okid)&&Array.isArray(e.o)&&Array.isArray(e.c)&&e.o.length===e.q.length&&e.c.length===e.q.length&&e.o.every(s=>typeof s==='string'&&[...s].sort().join('')==='0123')?
+  {q:[...e.q],o:[...e.o],c:e.c.map(c=>[0,1,2,3].includes(c)?c:-1),p:N(e.p,0,e.q.length-1),t:N(e.t,0,QMIN)}:null;
+ r.ex=ex1(o.ex);if(Array.isArray(o.pk))for(const e of o.pk.slice(0,20)){const x=ex1(e);if(x&&(!r.ex||setOf(x)!==setOf(r.ex))&&!r.pk.some(y=>setOf(y)===setOf(x)))r.pk.push(x)}
  if(Array.isArray(o.h))for(const h of o.h.slice(-30)){if(!isO(h)||!DAY.test(h.d)||!isO(h.a))continue;const a={};for(const[k]of QA)if(Array.isArray(h.a[k]))a[k]=[N(h.a[k][0],0,200),N(h.a[k][1],0,200)];
-  r.h.push({d:h.d,ok:N(h.ok,0,200),n:N(h.n,0,200),t:N(h.t,0,QMIN),a,m:(Array.isArray(h.m)?h.m:[]).filter(x=>Array.isArray(x)&&okid(x[0])).slice(0,200).map(x=>[x[0],[1,2,3].includes(x[1])?x[1]:-1])})}
+  r.h.push({d:h.d,s:N(h.s,1,99),ok:N(h.ok,0,200),n:N(h.n,0,200),t:N(h.t,0,QMIN),a,m:(Array.isArray(h.m)?h.m:[]).filter(x=>Array.isArray(x)&&okid(x[0])).slice(0,200).map(x=>[x[0],[1,2,3].includes(x[1])?x[1]:-1])})}
  return r}
 let QS=qClean(null);try{QS=qClean(JSON.parse(localStorage.getItem('il1quiz')||'null'))}catch(e){}
 const qSave=()=>put('il1quiz',QS);
@@ -982,13 +984,12 @@ const qBars=a=>`<div class="qb">${QA.map(([k,n])=>{const x=a[k]||[0,0];return`<d
 function qShow(){const b=$('#qzB'),f=$('#qzF');let h='',t='',q;
  if(QZ.v==='home'){
   const a={};let miss=0;for(const[k]of QA)a[k]=[0,0];for(const i in QS.a){const x=QS.a[i],r=a[area(i)];if(!r)continue;r[1]++;if(x[2])r[0]++;else miss++}
-  const tried=Object.keys(QS.a).length,e=QS.ex;
+  const tried=Object.keys(QS.a).length;
   h=`<h2>RCAL practice</h2><p class="mut">${QB.length} original questions, weighted like the exam areas.</p>
   <button type="button" class="btn big" data-go="quick">Quick questions</button>
-  <button type="button" class="btn qw" data-go="exam">${e?`Continue exam <small>${e.c.filter(c=>c>=0).length} of ${e.q.length} answered · ${mmss(QMIN-e.t)} left</small>`:'Full practice exam <small>75 questions · 90 minutes</small>'}</button>
-  ${e?'<button type="button" class="btn sm" data-go="drop">Throw away this exam</button>':''}
+  ${qSets.map(s=>{const e=[QS.ex,...QS.pk].find(x=>x&&setOf(x)===s);return`<button type="button" class="btn qw" data-go="exam" data-set="${s}">${e?`Continue exam ${s} <small>${e.c.filter(c=>c>=0).length} of ${e.q.length} answered · ${mmss(QMIN-e.t)} left</small>`:`Practice exam ${s} <small>75 questions · 90 minutes</small>`}</button>${e?`<button type="button" class="btn sm" data-go="drop" data-set="${s}">Throw away exam ${s}</button>`:''}`}).join('')}
   <h3>Your last answers by area</h3><p class="mut">${tried?`${tried} of ${QB.length} questions tried.${miss?` ${plural(miss,'missed question')} will come back.`:''}`:'Nothing answered yet.'}</p>${qBars(a)}
-  ${QS.h.length?`<h3>Finished exams</h3>${QS.h.map((x,i)=>`<button type="button" class="btn qw" data-h="${i}">${x.ok} of ${x.n} right (${pct(x.ok,x.n)}%) <small>${nice(x.d)} · ${mmss(x.t)}</small></button>`).reverse().join('')}`:''}
+  ${QS.h.length?`<h3>Finished exams</h3>${QS.h.map((x,i)=>`<button type="button" class="btn qw" data-h="${i}">Exam ${x.s||1}: ${x.ok} of ${x.n} right (${pct(x.ok,x.n)}%) <small>${nice(x.d)} · ${mmss(x.t)}</small></button>`).reverse().join('')}`:''}
   <p class="mut qn">These are practice questions written by Claude for study. They are not real exam questions and are not connected to NAB, and a score here does not predict an exam result. On the job, follow your state's rules.</p>
   <button type="button" class="btn sm" data-go="game">Play Monster Slash instead</button>`;f.innerHTML=''}
  else if(QZ.v==='quick'){const c=QZ.cur;q=QM.get(c.id);const done=c.c>=0;t='Quick questions';
@@ -1000,7 +1001,7 @@ function qShow(){const b=$('#qzB'),f=$('#qzF');let h='',t='',q;
  else if(QZ.v==='end'){const e=QS.ex,n=e.c.filter(c=>c<0).length;t='Finish exam';
   h=`<h2>Finish the exam?</h2><p>${n?`${plural(n,'question')} still ${n===1?'has':'have'} no answer. Blank answers count as wrong.`:'Every question has an answer.'} You have ${mmss(QMIN-e.t)} left.</p><div class="qg">${e.q.map((_,i)=>`<button type="button" data-p="${i}" class="${e.c[i]>=0?'on':''}" aria-label="Question ${i+1}, ${e.c[i]>=0?'answered':'blank'}">${i+1}</button>`).join('')}</div>`;
   f.innerHTML=`<button type="button" class="btn" data-go="exam">Keep going</button><button type="button" class="btn gp" data-go="score">Finish and score</button>`}
- else{const x=QS.h[QZ.h];t='Exam result';
+ else{const x=QS.h[QZ.h];t=`Exam ${x.s||1} result`;
   h=`<h2>${x.ok} of ${x.n} right</h2><p class="mut">${pct(x.ok,x.n)}% · ${nice(x.d)} · ${mmss(x.t)} used</p>${qBars(x.a)}${x.m.length?`<h3>Missed questions</h3>${x.m.map(([i,c])=>{const m=QM.get(i);return m?`<div class="qm"><p class="qk">${esc(aName(i))}</p><b>${esc(m.q)}</b><p class="no">${c>0?'You chose: '+esc(m.o[c]):'Left blank'}</p><p class="ok">Correct: ${esc(m.o[0])}</p><p class="mut">${esc(m.w)}</p></div>`:''}).join('')}`:'<p>No misses.</p>'}`;
   f.innerHTML='<button type="button" class="btn gp" data-go="home">Menu</button>'}
  b.innerHTML=h;$('#qzT').textContent=t;f.hidden=!f.innerHTML;qHead()}
@@ -1009,8 +1010,10 @@ function qHead(){const o=qOver(),e=QS.ex,r=$('#qzR');$('#qzO').hidden=!o;
  const c=$('#qzC');c.textContent=e&&(QZ.v==='exam'||QZ.v==='end')?mmss(QMIN-e.t)+' left':'';c.classList.toggle('no',!!e&&QMIN-e.t<300)}
 function qScore(){const e=QS.ex;if(!e)return;const a={},m=[];let ok=0;for(const[k]of QA)a[k]=[0,0];
  e.q.forEach((id,i)=>{const r=e.c[i]===0,x=a[area(id)];x[1]++;if(r){x[0]++;ok++}else m.push([id,e.c[i]]);qMark(id,r)});
- QS.h.push({d:ds(new Date()),ok,n:e.q.length,t:e.t,a,m});QS.h=QS.h.slice(-30);QS.ex=null;QZ.h=QS.h.length-1;qSave();qGo('res')}
-function qNew(){let l=[];for(const[k,,n]of QA)l=l.concat(shuf(QB.filter(q=>area(q.id)===k)).slice(0,n));shuf(l);
+ QS.h.push({d:ds(new Date()),s:setOf(e),ok,n:e.q.length,t:e.t,a,m});QS.h=QS.h.slice(-30);QS.ex=null;QZ.h=QS.h.length-1;qSave();qGo('res')}
+/* switch to the exam of set s, leaving any other open exam where it is */
+function qUse(s){if(QS.ex&&setOf(QS.ex)===s)return;if(QS.ex)QS.pk.push(QS.ex);const i=QS.pk.findIndex(e=>setOf(e)===s);if(i<0)qNew(s);else{QS.ex=QS.pk.splice(i,1)[0];qSave()}}
+function qNew(s){let l=[];for(const[k,,n]of QA)l=l.concat(shuf(QB.filter(q=>area(q.id)===k&&(q.s||1)===s)).slice(0,n));shuf(l);
  QS.ex={q:l.map(q=>q.id),o:l.map(()=>shuf([0,1,2,3]).join('')),c:l.map(()=>-1),p:0,t:0};qSave()}
 $('#qz').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset,x=QS.ex;
  if(d.c!==undefined){const c=+d.c;
@@ -1022,11 +1025,11 @@ $('#qz').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||
  switch(d.go){
   case'quick':case'home':case'end':qGo(d.go);break;
   case'next':qPick();qGo('quick');break;
-  case'exam':if(!x)qNew();QZ.last=Date.now();qGo('exam');break;
+  case'exam':if(d.set)qUse(+d.set);QZ.last=Date.now();qGo('exam');break;
   case'prev':if(x.p)x.p--;qSave();qGo('exam');break;
   case'fwd':if(x.p<x.q.length-1){x.p++;qSave();qGo('exam')}else qGo('end');break;
   case'score':qScore();break;
-  case'drop':if(confirm('Throw away this exam? Its answers will not be scored.')){QS.ex=null;qSave();qGo('home')}break;
+  case'drop':if(confirm('Throw away this exam? Its answers will not be scored.')){const s=+d.set;if(QS.ex&&setOf(QS.ex)===s)QS.ex=null;else QS.pk=QS.pk.filter(e=>setOf(e)!==s);qSave();qGo('home')}break;
   case'game':qClose();gStart();break;
   case'close':qClose()}});
 /* the exam clock only runs while an exam question is on the screen */

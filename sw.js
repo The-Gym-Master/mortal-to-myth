@@ -1,4 +1,4 @@
-const V='il-c958bf886e';
+const V='il-fe53ec778c';
 const FILES=["./", "style.css", "lock.js", "app.js", "quiz.json", "manifest.webmanifest", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png", "fonts/chakra-500.woff2", "fonts/chakra-700.woff2", "fonts/inter-400.woff2", "fonts/inter-500.woff2", "fonts/inter-600.woff2", "fonts/inter-700.woff2"];
 self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'}))))));
 self.addEventListener('message',e=>{if(e.data==='go')self.skipWaiting()});

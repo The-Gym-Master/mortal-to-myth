@@ -37,7 +37,7 @@ PB:{n:'Pull',f:'Back and rear delts',ex:[
 ['Face pull, rope','2 × 15','Pull toward your forehead, elbows high. Rear delts and mid traps.','add'],
 ['Ab wheel rollout (optional)','3 × 10',''],
 ['Bike or treadmill','25–30 min · easy pace','']]},
-LA:{n:'Legs A',f:'Legs, lower back and core',ex:[
+LA:{n:'Legs A',f:'Legs and lower back',ex:[
 ['Leg press','3 × 10 · your weight','Lower only as far as your lower back stays on the pad. Add weight once every set hits 10.'],
 ['Romanian deadlift','3 × 8','Flat back, push the hips back.'],
 ['Hip thrust','3 × 8 · your weight','Chin tucked, ribs down.'],
@@ -45,9 +45,7 @@ LA:{n:'Legs A',f:'Legs, lower back and core',ex:[
 ['Leg extension','3 × 10 · your weight',''],
 ['Hip adduction machine','2 × 15 · your weight','Squeeze your knees together. Inner thighs.','add'],
 ['Hip abduction machine','2 × 15 · your weight','Push your knees apart. Side glutes. Often the same machine as the last one, just switch the pads.','add'],
-['Standing calf raise','3 × 12 · your weight','After the last set, do 20 toe raises with your back against a wall for your shins.'],
-['Russian twists','3 × 20 (10 per side)',''],
-['Hanging leg raise','3 × 15','']]},
+['Standing calf raise','3 × 12 · your weight','After the last set, do 20 toe raises with your back against a wall for your shins.']]},
 UP:{n:'Upper',f:'Shoulders and back',ex:[
 ['Face pull, rope (warm-up)','2 × 15','Light. Warms up the shoulder.','add'],
 ['Pull-up','3 × up to 10','Bodyweight, so leave the weight box empty. Full hang to chin over the bar, stop 1 rep before your form breaks. When all sets hit 10, add weight with a belt. Can\'t do 3 yet? Use the assisted machine until you can.'],
@@ -58,7 +56,7 @@ UP:{n:'Upper',f:'Shoulders and back',ex:[
 ['Rear delt cable pull','3 × 10 · your weight',''],
 ['Hanging knee raise (optional)','3 × 15',''],
 ['HIIT (optional)','10 rounds: 30 s sprint, 90 s walk','Bike sprints are easier on the back than treadmill sprints.']]},
-LB:{n:'Legs B',f:'Legs, slightly heavier, plus lower back and abs',ex:[
+LB:{n:'Legs B',f:'Legs, slightly heavier, and lower back',ex:[
 ['Leg press','3 × 10 · slightly heavier than Legs A',''],
 ['Romanian deadlift','3 × 8',''],
 ['Bulgarian split squat or walking lunge','3 × 12 per leg','Upright torso.'],
@@ -66,10 +64,8 @@ LB:{n:'Legs B',f:'Legs, slightly heavier, plus lower back and abs',ex:[
 ['Leg extension','3 × 10',''],
 ['Hip adduction machine','2 × 15 · your weight','Squeeze your knees together. Inner thighs.','add'],
 ['Hip abduction machine','2 × 15 · your weight','Push your knees apart. Side glutes. Often the same machine as the last one, just switch the pads.','add'],
-['Calf raise','3 × 12','After the last set, do 20 toe raises with your back against a wall for your shins.'],
-['Cable crunch','3 × 20',''],
-['Russian twists','2 × 20 (10 per side)','','add']]},
-AR:{n:'Arms',f:'Biceps, triceps, forearms and traps',ex:[
+['Calf raise','3 × 12','After the last set, do 20 toe raises with your back against a wall for your shins.']]},
+AR:{n:'Arms',f:'Biceps, triceps, forearms, traps and abs',ex:[
 ['Dumbbell curl','3 × 10 · your weight',''],
 ['Triceps pushdown, V-bar','3 × 10 · your weight',''],
 ['Hammer curl','3 × 10 · your weight',''],
@@ -77,7 +73,9 @@ AR:{n:'Arms',f:'Biceps, triceps, forearms and traps',ex:[
 ['D-handle single-arm pushdown','3 × 10 · your weight',''],
 ['Dumbbell shrug','2 × 12 · your weight','Straight up, hold 1 second, no rolling. Upper traps.','add'],
 ['Wrist curl','2 × 15 · your weight','Forearms on your thighs, curl only at the wrist.','add'],
-['Cable crunch (optional)','3 × 20 · your weight','']]},
+['Cable crunch','3 × 20 · your weight','Curl your spine; don\'t pull with your arms or neck.'],
+['Hanging leg raise','3 × 15',''],
+['Russian twists','3 × 20 (10 per side)','']]},
 REC:{n:'Recovery',f:'Rest or active recovery',ex:[
 ['Light walk or swim','20–40 min','Swimming is great for a stiff neck and back. Breathe to both sides on freestyle.'],
 ['Full prehab routine','10 min','It is in the Plan tab, under Recovery.'],
@@ -156,7 +154,7 @@ const MAP=[
 [/treadmill|bike|walk|hiit|swim|cardio|run/,['quads','calves'],['glutes','hams']],
 [/prehab|chin tuck|wall slide|stretch|open book|cat|bird dog/,['traps'],['mid','rdelt']]];
 /* every muscle, the one day it belongs to, and what trains it there */
-const HOME=[['Push',['PA'],['chest','fdelt','sdelt']],['Pull',['PB'],['lats','mid','rdelt']],['Legs',['LA','LB'],['quads','hams','glutes','gmed','adds','calves','low','abs','obl']],['Arms',['AR'],['biceps','triceps','fore','traps']]];
+const HOME=[['Push',['PA'],['chest','fdelt','sdelt']],['Pull',['PB'],['lats','mid','rdelt']],['Legs',['LA','LB'],['quads','hams','glutes','gmed','adds','calves','low']],['Arms',['AR'],['biceps','triceps','fore','traps','abs','obl']]];
 const trains=(d,m)=>W[d].ex.filter(e=>!/optional|bike/i.test(e[0])&&(musclesFor(e[0])||{p:[]}).p.includes(m));
 function musclesFor(n){const s=n.toLowerCase();for(const[r,p,q]of MAP)if(r.test(s))return{p,s:q};return null}
 const VOL=(()=>{const g={lats:'Back',mid:'Back',traps:'Traps',low:'Lower back',glutes:'Glutes',fdelt:'Front delts',fore:'Forearms',obl:'Obliques',gmed:'Side glutes',adds:'Inner thighs',quads:'Quads',hams:'Hamstrings',chest:'Chest',sdelt:'Side delts',rdelt:'Rear delts',biceps:'Biceps',triceps:'Triceps',calves:'Calves',abs:'Abs'},v={};
@@ -254,7 +252,7 @@ let LOGS={};try{const l=JSON.parse(localStorage.getItem('il1logs')||'null');if(l
 const selT={};
 const nSets=s=>{const m=/^(\d+)\s*×/.exec(s);return m?+m[1]:1};
 const isTime=s=>/min|rounds/.test(s);
-const newSession=(d,t)=>({pv:6,d,t,st:null,en:null,done:false,min:null,u:0,ex:W[t].ex.map(e=>({n:e[0],k:isTime(e[1])?'t':'w',sets:Array.from({length:isTime(e[1])?1:nSets(e[1])},()=>['','',0])}))});
+const newSession=(d,t)=>({pv:7,d,t,st:null,en:null,done:false,min:null,u:0,ex:W[t].ex.map(e=>({n:e[0],k:isTime(e[1])?'t':'w',sets:Array.from({length:isTime(e[1])?1:nSets(e[1])},()=>['','',0])}))});
 
 /* sets the plan asks for; exercises you added yourself can go down to 1 */
 const planSets=(t,n)=>{const p=W[t].ex.find(x=>x[0]===n);return p?isTime(p[1])?1:nSets(p[1]):1};
@@ -318,7 +316,7 @@ const KEYL=[['cp','Chest press machine',/chest press/i],['lp','Lat pulldown',/la
 const W0=JSON.parse(JSON.stringify(W));
 function applyPlayer(){
  for(const k in W0)W[k].ex.forEach((e,i)=>{const o=W0[k].ex[i][1];if(!P){e[1]=o;return}
-  if(P.own){const g=(P.tg&&P.tg[k+'|'+e[0]])||o,n=/^\d+ ×/.exec(o);e[1]=n?g.replace(/^\d+ ×/,n[0]):g;return}
+  if(P.own){const g=(P.tg&&(P.tg[k+'|'+e[0]]||P.tg[k+'|'+e[0]+' (optional)']))||o,n=/^\d+ ×/.exec(o);e[1]=n?g.replace(/^\d+ ×/,n[0]):g;return}
   const L=KEYL.find(x=>x[2].test(e[0])),v=L&&P.lifts&&+P.lifts[L[0]];
   const vv=v&&/close-grip/i.test(e[0])?Math.round(v*.9/5)*5:v;
   e[1]=vv?o.replace('· your weight','· '+vv+' lb'):o});
@@ -890,9 +888,10 @@ $('#v-meals').addEventListener('click',e=>{const a=e.target.closest('[data-mp]')
 document.addEventListener('toggle',e=>{const k=e.target.dataset&&e.target.dataset.fo;if(k)FO[k]=e.target.open?1:0},true);
 
 /* today's workout may have been opened before the plan changed: add what is new, drop moved exercises nobody touched */
-{const L=LOGS[today];if(L&&!L.done&&L.pv!==6&&W[L.t]&&L.ex){const fr=newSession(today,L.t).ex,has=n=>L.ex.some(e=>base(e.n)===base(n)),moved=/^(Face pull, rope \(warm-up\)|Cable lateral raise|Dumbbell shrug|Back extension)$/;
+{const L=LOGS[today];if(L&&!L.done&&L.pv!==7&&W[L.t]&&L.ex){const fr=newSession(today,L.t).ex,has=n=>L.ex.some(e=>base(e.n)===base(n)),moved=/^(Face pull, rope \(warm-up\)|Cable lateral raise|Dumbbell shrug|Back extension|Russian twists|Hanging leg raise|Cable crunch)$/;
+ if(L.t==='AR')for(const e of L.ex)if(e.n==='Cable crunch (optional)')e.n='Cable crunch';
  L.ex=L.ex.filter(e=>!moved.test(e.n)||fr.some(f=>f.n===e.n)||e.sets.some(x=>filled(x)||x[2]));for(const e of L.ex)if(e.n==='Assisted pull-up'&&!e.sets.some(x=>filled(x)||x[2]))e.n='Pull-up';
- for(const e of fr)if(!has(e.n)&&!(e.n==='Pull-up'&&has('Assisted pull-up')))L.ex.push(e);for(const e of L.ex)if(e.k==='w'&&W[L.t].ex.some(x=>x[0]===e.n))while(e.sets.length>planSets(L.t,e.n)&&!filled(e.sets[e.sets.length-1])&&!e.sets[e.sets.length-1][2])e.sets.pop();for(const e of L.ex)if(e.k==='w'&&W[L.t].ex.some(x=>x[0]===e.n)&&!e.sets.every(x=>x[2]))while(e.sets.length<planSets(L.t,e.n))e.sets.push(['','',0]);L.pv=6;saveLog(today)}}
+ for(const e of fr)if(!has(e.n)&&!(e.n==='Pull-up'&&has('Assisted pull-up')))L.ex.push(e);for(const e of L.ex)if(e.k==='w'&&W[L.t].ex.some(x=>x[0]===e.n))while(e.sets.length>planSets(L.t,e.n)&&!filled(e.sets[e.sets.length-1])&&!e.sets[e.sets.length-1][2])e.sets.pop();for(const e of L.ex)if(e.k==='w'&&W[L.t].ex.some(x=>x[0]===e.n)&&!e.sets.every(x=>x[2]))while(e.sets.length<planSets(L.t,e.n))e.sets.push(['','',0]);L.pv=7;saveLog(today)}}
 $('#editMe').onclick=()=>{obOpen();OB.st=3;obDraw()};
 applyPlayer();render();
 
@@ -913,7 +912,7 @@ function cleanBackup(b){
  if(Array.isArray(b.state.trials))s.trials=RANKS.map(r=>r.r).filter(r=>r!=='E'&&b.state.trials.includes(r));
  const l={};
  if(isO(b.logs))for(const d in b.logs){const x=b.logs[d];if(!DAY.test(d)||!isO(x)||!known(x.t)||!Array.isArray(x.ex))continue;
-  l[d]={d,t:x.t,st:num(x.st,0,9e15,null),en:num(x.en,0,9e15,null),done:x.done===true,...([3,4,5,6].includes(x.pv)?{pv:x.pv}:{}),min:num(x.min,0,1440,null),u:num(x.u,0,9e15,0),
+  l[d]={d,t:x.t,st:num(x.st,0,9e15,null),en:num(x.en,0,9e15,null),done:x.done===true,...([3,4,5,6,7].includes(x.pv)?{pv:x.pv}:{}),min:num(x.min,0,1440,null),u:num(x.u,0,9e15,0),
    ex:x.ex.filter(e=>isO(e)&&Array.isArray(e.sets)).slice(0,60).map(e=>{const o={n:str(e.n,80),k:e.k==='t'?'t':'w',sets:e.sets.filter(Array.isArray).slice(0,40).map(y=>{const z=[str(y[0],12),str(y[1],12),y[2]?1:0];if(y[3])z.push(1);return z})};
     if([1,2,3,4,5].includes(e.f))o.f=e.f;if(e.tg)o.tg=str(e.tg,90);return o})}}
  let p=null;const m=b.player;
@@ -1052,11 +1051,12 @@ PA:[{n:'Olympian raise',a:[138,138],e:[22,22],m:['delt','traps'],z:[100,118,1.75
 PB:[{n:'Rear lat spread',v:1,a:[46,46],e:[-118,-118],m:['lats'],z:[100,180,1.8]},
  {n:'Skyward pull',v:1,a:[146,146],e:[14,14],m:['traps','mid','delt'],z:[100,150,1.8]},
  {...PDB,n:'Back double biceps',v:1,m:['lats','mid','delt','traps'],z:[100,160,1.7]}],
-LA:[{n:'Abs and thigh',a:[152,152],e:[92,92],l:[17,4],k:[-10,-3],m:['quads','abs'],z:[92,290,1.7]},
+LA:[{n:'Thigh sweep',a:[152,152],e:[92,92],l:[17,4],k:[-10,-3],m:['quads'],z:[95,320,1.8]},
  {n:'Calf raise',v:1,a:[40,40],e:[-112,-112],l:[5,5],k:[-3,-3],c:1,m:['calves','hams'],z:[100,345,1.9]},
  {n:'Quad stomp',a:[40,40],e:[-112,-112],l:[21,21],k:[-19,-19],d:6,m:['quads','adds'],z:[100,325,1.8]}],
 AR:[{n:'One-arm peak',a:[98,40],e:[112,-112],l:[10,4],k:[-6,-2],m:['bicL','fore'],z:[48,120,2.1]},
  {n:'Triceps lockout',v:1,a:[27,27],e:[-3,-3],m:['tri','fore'],z:[100,175,1.8]},
+ {n:'Abs squeeze',a:[152,152],e:[92,92],l:[8,8],k:[-5,-5],m:['abs'],z:[100,200,2]},
  {...PDB,m:['bicL','bicR','tri','fore'],z:[100,130,1.7]}]};
 FXP.LB=FXP.LA;FXP.UP=[FXP.PA[0],FXP.PB[0],FXP.PA[2]];
 function flexRig(short){
